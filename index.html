@@ -15,17 +15,13 @@
   #game { position:relative; width:100vw; height:100vh; height:100dvh; height:var(--app-h, 100dvh); }
   canvas { display:block; width:100%; height:100%; image-rendering: pixelated; }
 
-  /* Крупные кнопки управления для телефона */
   #touchControls { position:absolute; inset:0; z-index:6; pointer-events:none; display:none; }
   #touchControls.show { display:block; }
   .btn {
-    position:absolute;
-    bottom:calc(22px + env(safe-area-inset-bottom));
+    position:absolute; bottom:calc(22px + env(safe-area-inset-bottom));
     width:104px; height:104px; border-radius:14px;
-    background:rgba(255,255,255,0.25);
-    border:4px solid rgba(255,255,255,0.95);
-    color:#fff; font-size:42px; line-height:1;
-    font-family:"Press Start 2P", monospace;
+    background:rgba(255,255,255,0.25); border:4px solid rgba(255,255,255,0.95);
+    color:#fff; font-size:42px; line-height:1; font-family:"Press Start 2P", monospace;
     display:flex; align-items:center; justify-content:center;
     pointer-events:auto; -webkit-tap-highlight-color:transparent;
     box-shadow:0 6px 0 rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.3);
@@ -34,11 +30,7 @@
   .btn:active,.btn.pressed { background:rgba(255,255,255,0.65); transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,0.25); }
   #btnLeft  { left:16px; }
   #btnRight { left:136px; }
-  #btnJump  {
-    right:16px; width:124px; height:124px; font-size:52px;
-    background:rgba(229,57,53,0.85);
-    border-color:rgba(255,255,255,1);
-  }
+  #btnJump  { right:16px; width:124px; height:124px; font-size:52px; background:rgba(229,57,53,0.85); border-color:rgba(255,255,255,1); }
   @media (min-width:1025px){ #touchControls{display:none !important;} }
 </style>
 </head>
@@ -74,6 +66,7 @@ function resize(){
 window.addEventListener('resize', resize);
 resize();
 
+// ===== ЗАГРУЗКА =====
 const miraImgs = { run:[null,null,null,null], jump:null, loaded:0, total:5, ready:false };
 function loadMira(){
   MIRA_RUN.forEach((src,i)=>{
@@ -93,180 +86,126 @@ const lokiImg = new Image(); lokiImg.src = LOKI_IMG;
 // ===== ПИКСЕЛЬНЫЕ ТАЙЛЫ =====
 const TILE = 32;
 function makeTile(drawFn){
-  const c = document.createElement('canvas');
-  c.width = TILE; c.height = TILE;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  drawFn(g);
-  return c;
+  const c = document.createElement('canvas'); c.width = TILE; c.height = TILE;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  drawFn(g); return c;
 }
 function r(g,x,y,w,h,col){ g.fillStyle=col; g.fillRect(x,y,w,h); }
 const TILES = {};
 
 TILES.ground = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#8d5524');
-  r(g,0,0,TILE,4,'#c68642');
-  r(g,0,TILE-4,TILE,4,'#5d3a1a');
-  r(g,0,10,TILE,2,'#5d3a1a');
-  r(g,0,20,TILE,2,'#5d3a1a');
-  r(g,15,0,2,10,'#5d3a1a');
-  r(g,8,12,2,8,'#5d3a1a');
-  r(g,24,12,2,8,'#5d3a1a');
-  r(g,15,22,2,10,'#5d3a1a');
-  r(g,2,2,6,2,'#e0b078');
+  r(g,0,0,TILE,TILE,'#8d5524'); r(g,0,0,TILE,4,'#c68642'); r(g,0,TILE-4,TILE,4,'#5d3a1a');
+  r(g,0,10,TILE,2,'#5d3a1a'); r(g,0,20,TILE,2,'#5d3a1a');
+  r(g,15,0,2,10,'#5d3a1a'); r(g,8,12,2,8,'#5d3a1a'); r(g,24,12,2,8,'#5d3a1a');
+  r(g,15,22,2,10,'#5d3a1a'); r(g,2,2,6,2,'#e0b078');
 });
 TILES.groundTop = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#8d5524');
-  r(g,0,0,TILE,12,'#43a047');
-  r(g,0,0,TILE,4,'#66bb6a');
-  r(g,3,6,2,6,'#2e7d32');
-  r(g,9,4,2,8,'#388e3c');
-  r(g,16,6,2,6,'#2e7d32');
-  r(g,23,3,2,9,'#388e3c');
-  r(g,28,5,2,7,'#2e7d32');
-  r(g,0,12,TILE,2,'#5d3a1a');
-  r(g,0,22,TILE,2,'#5d3a1a');
-  r(g,15,12,2,10,'#5d3a1a');
-  r(g,8,24,2,8,'#5d3a1a');
-  r(g,24,24,2,8,'#5d3a1a');
+  r(g,0,0,TILE,TILE,'#8d5524'); r(g,0,0,TILE,12,'#43a047'); r(g,0,0,TILE,4,'#66bb6a');
+  r(g,3,6,2,6,'#2e7d32'); r(g,9,4,2,8,'#388e3c'); r(g,16,6,2,6,'#2e7d32');
+  r(g,23,3,2,9,'#388e3c'); r(g,28,5,2,7,'#2e7d32');
+  r(g,0,12,TILE,2,'#5d3a1a'); r(g,0,22,TILE,2,'#5d3a1a');
+  r(g,15,12,2,10,'#5d3a1a'); r(g,8,24,2,8,'#5d3a1a'); r(g,24,24,2,8,'#5d3a1a');
 });
 TILES.brick = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#b5651d');
-  r(g,0,0,TILE,2,'#e08e45');
-  r(g,0,TILE-2,TILE,2,'#7a3e0a');
-  r(g,0,8,TILE,2,'#7a3e0a');
-  r(g,0,16,TILE,2,'#7a3e0a');
-  r(g,0,24,TILE,2,'#7a3e0a');
-  r(g,16,0,2,8,'#7a3e0a');
-  r(g,8,10,2,6,'#7a3e0a');
-  r(g,24,10,2,6,'#7a3e0a');
-  r(g,16,18,2,6,'#7a3e0a');
-  r(g,8,26,2,6,'#7a3e0a');
+  r(g,0,0,TILE,TILE,'#b5651d'); r(g,0,0,TILE,2,'#e08e45'); r(g,0,TILE-2,TILE,2,'#7a3e0a');
+  r(g,0,8,TILE,2,'#7a3e0a'); r(g,0,16,TILE,2,'#7a3e0a'); r(g,0,24,TILE,2,'#7a3e0a');
+  r(g,16,0,2,8,'#7a3e0a'); r(g,8,10,2,6,'#7a3e0a'); r(g,24,10,2,6,'#7a3e0a');
+  r(g,16,18,2,6,'#7a3e0a'); r(g,8,26,2,6,'#7a3e0a');
 });
 TILES.block = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#ffd54f');
-  r(g,2,2,TILE-4,TILE-4,'#ffeb3b');
-  r(g,0,0,TILE,3,'#e65100');
-  r(g,0,TILE-3,TILE,3,'#e65100');
-  r(g,0,0,3,TILE,'#e65100');
-  r(g,TILE-3,0,3,TILE,'#e65100');
-  r(g,9,10,4,6,'#000');
-  r(g,19,10,4,6,'#000');
-  r(g,10,11,2,2,'#fff');
-  r(g,20,11,2,2,'#fff');
-  r(g,11,20,10,2,'#000');
-  r(g,13,22,6,2,'#000');
-  r(g,5,18,3,2,'rgba(255,100,100,0.6)');
-  r(g,24,18,3,2,'rgba(255,100,100,0.6)');
+  r(g,0,0,TILE,TILE,'#ffd54f'); r(g,2,2,TILE-4,TILE-4,'#ffeb3b');
+  r(g,0,0,TILE,3,'#e65100'); r(g,0,TILE-3,TILE,3,'#e65100');
+  r(g,0,0,3,TILE,'#e65100'); r(g,TILE-3,0,3,TILE,'#e65100');
+  r(g,9,10,4,6,'#000'); r(g,19,10,4,6,'#000'); r(g,10,11,2,2,'#fff'); r(g,20,11,2,2,'#fff');
+  r(g,11,20,10,2,'#000'); r(g,13,22,6,2,'#000');
+  r(g,5,18,3,2,'rgba(255,100,100,0.6)'); r(g,24,18,3,2,'rgba(255,100,100,0.6)');
   r(g,4,4,5,2,'rgba(255,255,255,0.5)');
 });
 TILES.blockUsed = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#9e9e9e');
-  r(g,2,2,TILE-4,TILE-4,'#bdbdbd');
-  r(g,0,0,TILE,3,'#424242');
-  r(g,0,TILE-3,TILE,3,'#424242');
-  r(g,0,0,3,TILE,'#424242');
-  r(g,TILE-3,0,3,TILE,'#424242');
-  r(g,15,4,2,24,'#424242');
-  r(g,6,14,20,2,'#424242');
-  r(g,10,8,2,6,'#424242');
-  r(g,22,20,2,6,'#424242');
+  r(g,0,0,TILE,TILE,'#9e9e9e'); r(g,2,2,TILE-4,TILE-4,'#bdbdbd');
+  r(g,0,0,TILE,3,'#424242'); r(g,0,TILE-3,TILE,3,'#424242');
+  r(g,0,0,3,TILE,'#424242'); r(g,TILE-3,0,3,TILE,'#424242');
+  r(g,15,4,2,24,'#424242'); r(g,6,14,20,2,'#424242'); r(g,10,8,2,6,'#424242'); r(g,22,20,2,6,'#424242');
 });
 TILES.pipeTop = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#2e7d32');
-  r(g,0,0,TILE,6,'#66bb6a');
-  r(g,0,6,TILE,4,'#1b5e20');
-  r(g,6,0,4,TILE,'#66bb6a');
-  r(g,20,0,6,TILE,'#1b5e20');
-  r(g,0,TILE-2,TILE,2,'#1b5e20');
+  r(g,0,0,TILE,TILE,'#2e7d32'); r(g,0,0,TILE,6,'#66bb6a'); r(g,0,6,TILE,4,'#1b5e20');
+  r(g,6,0,4,TILE,'#66bb6a'); r(g,20,0,6,TILE,'#1b5e20'); r(g,0,TILE-2,TILE,2,'#1b5e20');
 });
 TILES.pipeBody = makeTile(g=>{
-  r(g,0,0,TILE,TILE,'#2e7d32');
-  r(g,6,0,4,TILE,'#66bb6a');
-  r(g,20,0,6,TILE,'#1b5e20');
+  r(g,0,0,TILE,TILE,'#2e7d32'); r(g,6,0,4,TILE,'#66bb6a'); r(g,20,0,6,TILE,'#1b5e20');
 });
 TILES.cloud = makeTile(g=>{
-  r(g,4,12,24,10,'#fff');
-  r(g,8,6,16,12,'#fff');
-  r(g,12,2,8,8,'#fff');
-  r(g,8,18,16,4,'#e0e0e0');
+  r(g,4,12,24,10,'#fff'); r(g,8,6,16,12,'#fff'); r(g,12,2,8,8,'#fff'); r(g,8,18,16,4,'#e0e0e0');
 });
 TILES.hill = makeTile(g=>{
-  r(g,0,20,TILE,12,'#4caf50');
-  r(g,4,12,24,8,'#4caf50');
-  r(g,8,4,16,8,'#4caf50');
-  r(g,12,0,8,4,'#4caf50');
+  r(g,0,20,TILE,12,'#4caf50'); r(g,4,12,24,8,'#4caf50'); r(g,8,4,16,8,'#4caf50'); r(g,12,0,8,4,'#4caf50');
   r(g,10,6,4,4,'#66bb6a');
 });
 TILES.coin = makeTile(g=>{
-  r(g,8,2,16,28,'#ffb300');
-  r(g,4,6,24,20,'#ffb300');
-  r(g,6,4,20,24,'#ffd54f');
-  r(g,10,8,12,16,'#fff59d');
-  r(g,14,4,4,24,'#ff8f00');
-  r(g,2,14,28,4,'#ff8f00');
+  r(g,8,2,16,28,'#ffb300'); r(g,4,6,24,20,'#ffb300'); r(g,6,4,20,24,'#ffd54f');
+  r(g,10,8,12,16,'#fff59d'); r(g,14,4,4,24,'#ff8f00'); r(g,2,14,28,4,'#ff8f00');
 });
 TILES.heart = makeTile(g=>{
   g.clearRect(0,0,TILE,TILE);
   r(g,6,6,6,6,'#ff1744'); r(g,20,6,6,6,'#ff1744');
-  r(g,4,10,24,10,'#ff1744');
-  r(g,8,20,16,4,'#ff1744'); r(g,12,24,8,4,'#ff1744');
+  r(g,4,10,24,10,'#ff1744'); r(g,8,20,16,4,'#ff1744'); r(g,12,24,8,4,'#ff1744');
   r(g,8,8,4,4,'rgba(255,255,255,0.6)');
   r(g,6,4,20,2,'#b71c1c'); r(g,4,6,2,4,'#b71c1c'); r(g,26,6,2,4,'#b71c1c');
 });
 TILES.bee = makeTile(g=>{
   g.clearRect(0,0,TILE,TILE);
-  r(g,8,2,7,5,'rgba(255,255,255,0.8)');
-  r(g,17,2,7,5,'rgba(255,255,255,0.8)');
-  r(g,6,10,20,12,'#fbc02d');
-  r(g,8,9,16,14,'#ffd54f');
-  r(g,10,9,3,14,'#212121');
-  r(g,17,9,3,14,'#212121');
-  r(g,26,14,4,4,'#212121');
+  r(g,8,2,7,5,'rgba(255,255,255,0.8)'); r(g,17,2,7,5,'rgba(255,255,255,0.8)');
+  r(g,6,10,20,12,'#fbc02d'); r(g,8,9,16,14,'#ffd54f');
+  r(g,10,9,3,14,'#212121'); r(g,17,9,3,14,'#212121'); r(g,26,14,4,4,'#212121');
   r(g,8,24,2,4,'#212121'); r(g,14,25,2,4,'#212121'); r(g,20,24,2,4,'#212121');
-  r(g,8,12,4,4,'#fff'); r(g,9,13,2,2,'#000');
-  r(g,13,20,4,2,'#212121');
+  r(g,8,12,4,4,'#fff'); r(g,9,13,2,2,'#000'); r(g,13,20,4,2,'#212121');
 });
 TILES.spider = makeTile(g=>{
   g.clearRect(0,0,TILE,TILE);
-  r(g,2,8,6,2,'#1a1a1a'); r(g,2,12,6,2,'#1a1a1a');
-  r(g,2,18,6,2,'#1a1a1a'); r(g,2,22,6,2,'#1a1a1a');
-  r(g,24,8,6,2,'#1a1a1a'); r(g,24,12,6,2,'#1a1a1a');
-  r(g,24,18,6,2,'#1a1a1a'); r(g,24,22,6,2,'#1a1a1a');
-  r(g,8,8,16,16,'#212121');
-  r(g,9,9,14,14,'#6d4c41');
-  r(g,11,10,10,10,'#8d6e63');
-  r(g,10,12,4,4,'#fff'); r(g,18,12,4,4,'#fff');
-  r(g,11,13,2,2,'#000'); r(g,19,13,2,2,'#000');
+  r(g,2,8,6,2,'#1a1a1a'); r(g,2,12,6,2,'#1a1a1a'); r(g,2,18,6,2,'#1a1a1a'); r(g,2,22,6,2,'#1a1a1a');
+  r(g,24,8,6,2,'#1a1a1a'); r(g,24,12,6,2,'#1a1a1a'); r(g,24,18,6,2,'#1a1a1a'); r(g,24,22,6,2,'#1a1a1a');
+  r(g,8,8,16,16,'#212121'); r(g,9,9,14,14,'#6d4c41'); r(g,11,10,10,10,'#8d6e63');
+  r(g,10,12,4,4,'#fff'); r(g,18,12,4,4,'#fff'); r(g,11,13,2,2,'#000'); r(g,19,13,2,2,'#000');
   r(g,13,19,6,2,'#fff'); r(g,14,21,4,2,'#fff');
 });
 TILES.flag = makeTile(g=>{
-  r(g,14,0,4,TILE,'#795548');
-  r(g,14,0,2,TILE,'#a1887f');
-  r(g,18,4,12,12,'#e53935');
-  r(g,18,4,12,4,'#f44336');
-  r(g,24,8,4,4,'#fff');
+  r(g,14,0,4,TILE,'#795548'); r(g,14,0,2,TILE,'#a1887f');
+  r(g,18,4,12,12,'#e53935'); r(g,18,4,12,4,'#f44336'); r(g,24,8,4,4,'#fff');
 });
 TILES.bone = makeTile(g=>{
   g.clearRect(0,0,TILE,TILE);
-  r(g,6,12,20,8,'#fff8e1');
-  r(g,4,8,8,8,'#fff8e1'); r(g,4,16,8,8,'#fff8e1');
+  r(g,6,12,20,8,'#fff8e1'); r(g,4,8,8,8,'#fff8e1'); r(g,4,16,8,8,'#fff8e1');
   r(g,20,8,8,8,'#fff8e1'); r(g,20,16,8,8,'#fff8e1');
 });
 
-// ===== ПИКСЕЛИЗАЦИЯ =====
+// ===== ПИКСЕЛИЗАЦИЯ С ПЛОТНОЙ ОТРИСОВКОЙ =====
 const pxCache = new Map();
 function pixelated(img, tw, th){
   if (!img || !img.complete || !img.naturalWidth) return null;
-  const key = img.src + '_' + tw + '_' + th;
+  const key = img.src + '_' + Math.round(tw) + '_' + Math.round(th);
   if (pxCache.has(key)) return pxCache.get(key);
-  const pW = Math.max(16, Math.round(tw/2));
-  const pH = Math.max(16, Math.round(th/2));
+
+  // Буфер пониженного разрешения (плотный)
+  const pW = Math.max(32, Math.round(tw/2));
+  const pH = Math.max(32, Math.round(th/2));
   const small = document.createElement('canvas');
   small.width = pW; small.height = pH;
   const sctx = small.getContext('2d');
   sctx.imageSmoothingEnabled = false;
-  sctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0, pW, pH);
+  // Чёрная подложка (силуэт) — чтобы персонаж не был прозрачным
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const ratio = Math.min(pW/iw, pH/ih);
+  const dw = iw*ratio, dh = ih*ratio;
+  const dx = (pW-dw)/2, dy = (pH-dh)/2;
+  sctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
+  // Пройтись по альфе и сделать её 255 (убрать прозрачность)
+  const idata = sctx.getImageData(0,0,pW,pH);
+  const d = idata.data;
+  for (let i=3; i<d.length; i+=4){
+    if (d[i] > 20) d[i] = 255;
+  }
+  sctx.putImageData(idata, 0, 0);
+
   pxCache.set(key, small);
   return small;
 }
@@ -346,7 +285,7 @@ function seededRandom(seed){
   return ()=>{ s = (s*9301+49297)%233280; return s/233280; };
 }
 
-// ===== ТАЙЛОВАЯ КАРТА =====
+// ===== ТАЙЛОВАЯ КАРТА (ПРОХОДИМАЯ) =====
 function buildWorld(spec){
   const rng = seededRandom(spec.seed);
   const diff = G.DIFFS[G.difficulty];
@@ -354,20 +293,17 @@ function buildWorld(spec){
   const width = spec.length;
   const tileMap = [];
   for (let y=0; y<H_TILES; y++) tileMap.push(new Array(width).fill(0));
-  const groundRow = 16;
+  const groundRow = 16; // верхний ряд земли
 
-  // ===== ЯМЫ: только в средней зоне, не ближе 15 от старта и 20 от финиша =====
+  // ===== ЯМЫ: 2 тайла max, не ближе 20 от старта и 25 от финиша =====
   const gaps = [];
   const safeStart = 20;
   const safeEnd = width - 25;
-  const gapCount = 4 + Math.floor(rng()*2);
-  let gx = safeStart + 10;
-  for (let i=0; i<gapCount; i++){
-    const len = 3 + Math.floor(rng()*2); // 3–4 тайла (легче перепрыгнуть с двойным)
-    if (gx + len < safeEnd - 5){
-      gaps.push([gx, len]);
-      gx += len + 18 + Math.floor(rng()*8);
-    }
+  let gx = safeStart + 15;
+  while (gx < safeEnd - 10){
+    const len = 2; // ровно 2 тайла (легко перепрыгнуть двойным)
+    gaps.push([gx, len]);
+    gx += len + 25 + Math.floor(rng()*10); // промежуток ≥ 25 тайлов
   }
 
   // Земля и трава
@@ -384,44 +320,47 @@ function buildWorld(spec){
   const enemyList = [];
   const heartBlocks = [];
 
-  // Платформы (не над ямами)
+  // ===== ПЛАТФОРМЫ: надёжно проходимые, не над ямами =====
   const numPlatforms = 10;
   for (let i=0; i<numPlatforms; i++){
     const px = 22 + Math.floor(i*(width-50)/numPlatforms + rng()*8);
-    const py = 10 + Math.floor(rng()*4);
-    const pw = 3 + Math.floor(rng()*3);
-    // Проверка, что платформа не попадает в яму
+    // Платформа на 12–14 ряду (доступна прыжком)
+    const py = 12 + Math.floor(rng()*3);
+    const pw = 3 + Math.floor(rng()*2);
+    // Не в яме
     let ok = true;
     for (let k=0; k<pw; k++){
       for (const [gs, gl] of gaps) if (px+k >= gs-1 && px+k <= gs+gl) ok = false;
     }
     if (!ok) continue;
-    for (let k=0; k<pw; k++){
-      if (px+k < width && py >= 0) tileMap[py][px+k] = 3;
-    }
-    for (let k=0; k<pw; k++){
-      if (rng() < 0.7) coinTiles.push({x: px+k, y: py-1});
-    }
+    for (let k=0; k<pw; k++) if (px+k < width && py >= 0) tileMap[py][px+k] = 3;
+    for (let k=0; k<pw; k++) if (rng() < 0.7) coinTiles.push({x: px+k, y: py-1});
   }
 
-  // Кубики со смайликом
+  // ===== КУБИКИ СО СМАЙЛИКОМ: на 12–13 ряду (доступно) =====
   const numBlocks = 10;
   for (let i=0; i<numBlocks; i++){
-    const bx = 15 + Math.floor(i*(width-40)/numBlocks + rng()*8);
-    const by = 8 + Math.floor(rng()*4);
-    if (bx < width && by >= 0 && by < groundRow-2){
+    const bx = 18 + Math.floor(i*(width-40)/numBlocks + rng()*8);
+    const by = 12 + Math.floor(rng()*2); // 12–13 ряд, не выше
+    let ok = true;
+    for (const [gs, gl] of gaps) if (bx >= gs-1 && bx <= gs+gl) ok = false;
+    if (bx < width && by >= 0 && by < groundRow-1 && ok){
       tileMap[by][bx] = 4;
       coinTiles.push({x: bx, y: by-1});
     }
   }
-  // Встроенные в подиумы
+  // Встроенные в подиумы (на платформе — на 1 ряд выше)
   for (let i=0; i<numPlatforms; i++){
     const px = 22 + Math.floor(i*(width-50)/numPlatforms + rng()*8);
-    const py = 10 + Math.floor(rng()*4);
-    if (rng() < 0.4 && py-1 >= 0 && px < width) tileMap[py-1][px] = 4;
+    const py = 12 + Math.floor(rng()*3);
+    if (rng() < 0.4 && py-1 >= 0 && px < width){
+      let ok = true;
+      for (const [gs, gl] of gaps) if (px >= gs-1 && px <= gs+gl) ok = false;
+      if (ok) tileMap[py-1][px] = 4;
+    }
   }
 
-  // Сердечки (2–3)
+  // ===== СЕРДЕЧКИ (2–3 на уровень) — только из помеченных кубиков =====
   const allBlocks = [];
   for (let y=0; y<H_TILES; y++) for (let x=0; x<width; x++) if (tileMap[y][x]===4) allBlocks.push({x,y});
   const heartCount = Math.min(diff.hearts, allBlocks.length);
@@ -452,7 +391,7 @@ function buildWorld(spec){
     }
   }
 
-  // Враги
+  // Враги — только на твёрдой земле
   const spiderCount = Math.max(2, Math.round(4*diff.enemyCount));
   for (let i=0; i<spiderCount; i++){
     const sx = 24 + Math.floor(i*(width-50)/spiderCount + rng()*10);
@@ -478,7 +417,6 @@ function buildWorld(spec){
     });
   }
 
-  // Флаг — на твёрдой земле
   const flagX = width - 12;
   const flagY = groundRow - 3;
 
@@ -498,29 +436,21 @@ function startLevel(idx){
   G.level = idx;
   const spec = G.levelOrder[idx];
   G.world = buildWorld(spec);
-  G.cameraX = 0;
-  G.dead = false; G.win = false;
+  G.cameraX = 0; G.dead = false; G.win = false;
   G.time = 0; G.particles = []; G.coins = 0; G.lokiMeet = null;
   calcScale();
-
   const p = G.player;
-  p.x = worldPxX(3);
-  p.y = worldPxY(G.world.groundRow - 2);
-  p.w = tilePx * 1.0;
-  p.h = tilePx * 1.6;
+  p.x = worldPxX(3); p.y = worldPxY(G.world.groundRow - 2);
+  p.w = tilePx * 1.0; p.h = tilePx * 1.6;
   p.vx = 0; p.vy = 0; p.onGround = false;
   p.facing = 1; p.animT = 0; p.state = 'idle';
-  p.big = false;
-  p.invulnT = 0;        // ⬅ БЕЗ мигания на старте
-  p.jumpsLeft = 2;
-
+  p.big = false; p.invulnT = 0; p.jumpsLeft = 2;
   G.clouds = [];
   for (let i=0; i<8; i++){
     G.clouds.push({ x: Math.random()*W, y: H*(0.05+Math.random()*0.2),
       s: 0.8+Math.random()*0.6, v: 0.1+Math.random()*0.2 });
   }
-  G.screen = 'intro';
-  G.introT = 0;
+  G.screen = 'intro'; G.introT = 0;
 }
 
 // ===== ОБНОВЛЕНИЕ =====
@@ -563,8 +493,7 @@ function update(dt){
 
   p.vy += tilePx * 50 * dt;
   const prevX = p.x, prevY = p.y;
-  p.x += p.vx * dt;
-  p.y += p.vy * dt;
+  p.x += p.vx * dt; p.y += p.vy * dt;
 
   if (p.x - p.w/2 < 0){ p.x = p.w/2; p.vx = 0; }
   if (p.x + p.w/2 > w.width*tilePx){ p.x = w.width*tilePx - p.w/2; p.vx = 0; }
@@ -583,9 +512,10 @@ function update(dt){
       if (t === 1 || t === 2 || t === 3 || t === 4 || t === 5 || t === 6 || t === 7){
         const tpx = tx*tilePx, tpy = ty*tilePx;
         if (p.x+halfW > tpx && p.x-halfW < tpx+tilePx && p.y+halfH > tpy && p.y-halfH < tpy+tilePx){
-          if (p.vy > 0 && prevY + halfH <= tpy + 4){
+          if (p.vy > 0 && prevY + halfH <= tpy + 6){
             p.y = tpy - halfH; p.vy = 0; onGround = true;
-          } else if (p.vy < 0 && prevY - halfH >= tpy + tilePx - 4){
+          } else if (p.vy < 0 && prevY - halfH >= tpy + tilePx - 6){
+            // Удар головой — всегда срабатывает при движении вверх
             p.y = tpy + tilePx + halfH; p.vy = 0;
             if (t === 4){
               w.tileMap[ty][tx] = 5;
@@ -593,8 +523,8 @@ function update(dt){
               const key = tx + ',' + ty;
               if (w.heartBlocks.includes(key)){
                 w.heartList.push({
-                  x: tx*tilePx + tilePx/2, y: ty*tilePx - tilePx*0.3,
-                  vx: (p.facing>0?1:-1)*tilePx*5, vy: -tilePx*9,
+                  x: tx*tilePx + tilePx/2, y: ty*tilePx - tilePx*0.2,
+                  vx: (p.facing>0?1:-1)*tilePx*5, vy: -tilePx*10,
                   taken:false, bob:0, onGround:false, spawnT:0
                 });
               } else { G.coins++; giveScore(10); sndCoin(); }
@@ -810,7 +740,7 @@ function spawnParticles(x, y, color){
     G.particles.push({x, y, vx:(Math.random()-0.5)*300, vy:-Math.random()*250-50, life:0.5+Math.random()*0.4, color});
 }
 
-// ===== РЕНДЕР ПЕРСОНАЖА (ПЛОТНАЯ ОТРИСОВКА БЕЗ ПРОЗРАЧНОСТИ) =====
+// ===== РЕНДЕР ПЕРСОНАЖА (ПЛОТНО) =====
 function drawPlayer(){
   const p = G.player;
   const halfW = p.w/2, halfH = p.h/2;
@@ -819,8 +749,7 @@ function drawPlayer(){
   const sx = p.x - G.cameraX;
   const sy = p.y;
 
-  // Мигание ТОЛЬКО при неуязвимости после удара (invulnT > 0),
-  // но не на старте уровня — invulnT = 0.
+  // Мигание только при неуязвимости
   if (p.invulnT > 0 && Math.floor(p.invulnT*20)%2 === 0) return;
 
   let img = null;
@@ -831,13 +760,12 @@ function drawPlayer(){
   }
 
   ctx.save();
-  ctx.globalAlpha = 1; // ⬅ всегда полный альфа
+  ctx.globalAlpha = 1;
   if (img && img.complete && img.naturalWidth > 0){
     const pxImg = pixelated(img, sprW, sprH);
     if (pxImg){
       if (p.facing < 0){
-        ctx.translate(sx, sy);
-        ctx.scale(-1, 1);
+        ctx.translate(sx, sy); ctx.scale(-1, 1);
         ctx.drawImage(pxImg, -sprW/2, -sprH/2, sprW, sprH);
       } else {
         ctx.drawImage(pxImg, sx - sprW/2, sy - sprH/2, sprW, sprH);
@@ -846,7 +774,7 @@ function drawPlayer(){
       return;
     }
   }
-  // Заглушка — яркий человечек
+  // Заглушка — яркий человечек (не прозрачный)
   ctx.fillStyle = '#ff4081';
   ctx.beginPath(); ctx.roundRect(-halfW, -halfH, p.w, p.h, 8); ctx.fill();
   ctx.fillStyle = '#fff';
@@ -884,7 +812,6 @@ function drawSky(){
     ctx.fillRect(sx-sr, sy-sr*0.3, sr*2, sr*1.4);
     ctx.fillRect(sx-sr*0.3, sy-sr, sr*1.4, sr*2);
   }
-
   for (const c of G.clouds){
     const alpha = isEvening ? 0.35 : 1;
     ctx.globalAlpha = alpha;
@@ -899,9 +826,7 @@ function drawHills(){
   ctx.save();
   ctx.translate(-G.cameraX*0.25, 0);
   for (let i=-1; i<8; i++){
-    const hx = i*W*0.5;
-    const hw = W*0.45;
-    const hh = H*0.25;
+    const hx = i*W*0.5, hw = W*0.45, hh = H*0.25;
     const tileSz = hw / 10;
     for (let k=0; k<10; k++){
       const rows = Math.floor((10-k) * (hh / tileSz));
@@ -917,10 +842,8 @@ function drawWorld(){
   const w = G.world;
   ctx.save();
   ctx.translate(-G.cameraX, 0);
-
   const camTx0 = Math.floor(G.cameraX / tilePx) - 1;
   const camTx1 = Math.ceil((G.cameraX + W) / tilePx) + 1;
-
   for (let ty=0; ty<w.height; ty++){
     for (let tx=camTx0; tx<=camTx1; tx++){
       if (tx < 0 || tx >= w.width) continue;
@@ -937,13 +860,11 @@ function drawWorld(){
       ctx.drawImage(tile, tx*tilePx, ty*tilePx, tilePx+0.5, tilePx+0.5);
     }
   }
-
   for (const c of w.coinTiles){
     if (c.taken) continue;
     const cx = c.x*tilePx, cy = c.y*tilePx + Math.sin((c.bob||0))*3;
     ctx.drawImage(TILES.coin, cx, cy, tilePx, tilePx);
   }
-
   if (w.heartList){
     for (const pu of w.heartList){
       if (pu.taken) continue;
@@ -951,20 +872,16 @@ function drawWorld(){
       ctx.drawImage(TILES.heart, pu.x - tilePx/2, py - tilePx/2, tilePx, tilePx);
     }
   }
-
   for (const e of w.enemyList){
     if (!e.alive) continue;
     if (e.kind === 'bee') ctx.drawImage(TILES.bee, e.x - tilePx/2, e.y - tilePx/2, tilePx, tilePx);
     else ctx.drawImage(TILES.spider, e.x - tilePx/2, e.y - tilePx/2, tilePx, tilePx);
   }
-
   const fx = w.flagX * tilePx, fy = w.flagY * tilePx;
   ctx.drawImage(TILES.flag, fx, fy, tilePx, tilePx*2);
-
   for (const pt of G.particles){
     ctx.globalAlpha = Math.max(0, pt.life);
-    ctx.fillStyle = pt.color;
-    ctx.fillRect(pt.x+G.cameraX, pt.y, 6, 6);
+    ctx.fillStyle = pt.color; ctx.fillRect(pt.x+G.cameraX, pt.y, 6, 6);
   }
   ctx.globalAlpha = 1;
   ctx.restore();
@@ -974,21 +891,15 @@ function drawHUD(){
   const fs = Math.min(W*0.028, 16);
   ctx.font = `${fs}px "Press Start 2P", monospace`;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = '#000';
-  ctx.fillText(String(G.score).padStart(7,'0'), 14, 14);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(String(G.score).padStart(7,'0'), 12, 12);
+  ctx.fillStyle = '#000'; ctx.fillText(String(G.score).padStart(7,'0'), 14, 14);
+  ctx.fillStyle = '#fff'; ctx.fillText(String(G.score).padStart(7,'0'), 12, 12);
   ctx.drawImage(TILES.coin, 12, 12+fs*1.3, fs*1.2, fs*1.2);
-  ctx.fillStyle = '#fff';
-  ctx.fillText(String(G.coins).padStart(3,'0'), 16+fs*1.3, 12+fs*1.3);
+  ctx.fillStyle = '#fff'; ctx.fillText(String(G.coins).padStart(3,'0'), 16+fs*1.3, 12+fs*1.3);
 
   const hx = W - 50, hy = 44, hr = 32;
-  ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(hx, hy, hr-4, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.arc(hx, hy, hr-8, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, hr-4, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(hx, hy, hr-8, 0, Math.PI*2); ctx.fill();
   ctx.drawImage(TILES.heart, hx-14, hy-14, 28, 28);
   ctx.fillStyle = '#fff';
   ctx.font = `${fs*1.3}px "Press Start 2P", monospace`;
@@ -997,14 +908,10 @@ function drawHUD(){
 }
 
 function drawLokiMeet(){
-  const lm = G.lokiMeet;
-  const ls = tilePx * 2;
+  const lm = G.lokiMeet, ls = tilePx * 2;
   if (lokiImg.complete && lokiImg.naturalWidth > 0){
     const pxImg = pixelated(lokiImg, ls, ls);
-    if (pxImg){
-      const sxScreen = lm.lokiX - G.cameraX;
-      ctx.drawImage(pxImg, sxScreen - ls/2, lm.lokiY - ls, ls, ls);
-    }
+    if (pxImg){ const sxScreen = lm.lokiX - G.cameraX; ctx.drawImage(pxImg, sxScreen - ls/2, lm.lokiY - ls, ls, ls); }
   }
   ctx.drawImage(TILES.bone, lm.boneX - tilePx/2, lm.boneY - tilePx/2, tilePx, tilePx);
   if (lm.t < 1.2){
@@ -1018,12 +925,9 @@ function drawLokiMeet(){
 // ===== ЗАСТАВКА =====
 function drawTitle(){
   const t = G.titleTime;
-  drawSky();
-  drawHills();
+  drawSky(); drawHills();
   const baseY = H*0.88;
-  for (let x=0; x<W; x+=tilePx){
-    ctx.drawImage(TILES.groundTop, x, baseY, tilePx+1, tilePx+1);
-  }
+  for (let x=0; x<W; x+=tilePx) ctx.drawImage(TILES.groundTop, x, baseY, tilePx+1, tilePx+1);
   ctx.fillStyle = '#5d3a1a'; ctx.fillRect(0, baseY+tilePx, W, H);
 
   const titleFont = Math.min(W*0.07, H*0.05, 42);
@@ -1046,16 +950,13 @@ function drawTitle(){
   ctx.fillText('МИРА', W*0.22, previewY-previewSize*0.55);
 
   G.titleButtons = [];
-  const diffY = H*0.68;
-  const diffW = Math.min(W*0.18, 120);
-  const diffH = Math.min(H*0.055, 42);
+  const diffY = H*0.68, diffW = Math.min(W*0.18, 120), diffH = Math.min(H*0.055, 42);
   const diffs = [
     {id:'diff_easy', key:'easy', label:'ЛЁГКИЙ'},
     {id:'diff_medium', key:'medium', label:'СРЕДНИЙ'},
     {id:'diff_hard', key:'hard', label:'ТЯЖЁЛЫЙ'}
   ];
-  const totalW = diffW*3 + 16;
-  const startX = W/2 - totalW/2;
+  const totalW = diffW*3 + 16, startX = W/2 - totalW/2;
   diffs.forEach((d, i)=>{
     const dx = startX + i*(diffW+8);
     const active = G.difficulty === d.key;
@@ -1063,8 +964,7 @@ function drawTitle(){
     G.titleButtons.push({x:dx, y:diffY, w:diffW, h:diffH, id:d.id});
   });
 
-  const btnW = Math.min(W*0.55, 360);
-  const btnH = Math.min(H*0.07, 56);
+  const btnW = Math.min(W*0.55, 360), btnH = Math.min(H*0.07, 56);
   const btnX = W/2 - btnW/2;
   const startY = H*0.79;
   drawPixelButton(btnX, startY, btnW, btnH, 'СТАРТ', '#e53935', false);
@@ -1086,14 +986,12 @@ function drawPixelButton(x, y, w, h, text, color, active){
 
 function drawIntro(){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const sprW = Math.min(W*0.24, H*0.22, 180);
-  const sprH = sprW*1.45;
+  const sprW = Math.min(W*0.24, H*0.22, 180), sprH = sprW*1.45;
   if (miraImgs.ready && miraImgs.run[0]){
     const pxImg = pixelated(miraImgs.run[0], sprW, sprH);
     if (pxImg) ctx.drawImage(pxImg, W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
   } else {
-    ctx.fillStyle = '#ff4081';
-    ctx.fillRect(W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
+    ctx.fillStyle = '#ff4081'; ctx.fillRect(W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
   }
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1102,8 +1000,7 @@ function drawIntro(){
   const tod = spec.timeOfDay === 'day' ? '☀ ДЕНЬ' : '☾ ВЕЧЕР';
   ctx.fillText('УРОВЕНЬ ' + (G.level+1), W/2, H*0.16);
   ctx.font = `${Math.min(W*0.035, 18)}px "Press Start 2P", monospace`;
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillText(tod, W/2, H*0.24);
+  ctx.fillStyle = '#ffd54f'; ctx.fillText(tod, W/2, H*0.24);
   ctx.fillStyle = '#fff';
   ctx.font = `${Math.min(W*0.04, 20)}px "Press Start 2P", monospace`;
   const livesStr = 'ЖИЗНИ: ' + '♥'.repeat(Math.min(G.lives, 8)) + (G.lives>8?'×'+G.lives:'');
@@ -1119,15 +1016,13 @@ function drawFinal(){
   const bh = H/bands.length;
   for (let i=0; i<bands.length; i++){ ctx.fillStyle = bands[i]; ctx.fillRect(0, i*bh, W, bh+1); }
   for (let i=0; i<40; i++){
-    const sx = (i*137+t*40)%W;
-    const sy = (i*53+Math.sin(t+i)*20)%H;
+    const sx = (i*137+t*40)%W, sy = (i*53+Math.sin(t+i)*20)%H;
     ctx.fillStyle = ['#fff59d','#ffd54f','#ff8a80','#80deea'][i%4];
     ctx.fillRect(sx, sy, 6, 6);
   }
   const pulse = 1 + Math.sin(t*4)*0.05;
   const hs = Math.min(W*0.38, H*0.32, 300)*pulse;
-  const hcx = W/2, hcy = H*0.44;
-  const tileSz = hs / 6;
+  const hcx = W/2, hcy = H*0.44, tileSz = hs / 6;
   const heartMap = ['0110110','1111111','1111111','0111110','0011100','0001000'];
   for (let row=0; row<heartMap.length; row++){
     for (let col=0; col<heartMap[row].length; col++){
@@ -1145,11 +1040,9 @@ function drawFinal(){
     ctx.restore();
   }
   const mSize = hs*0.45;
-  // Мира и Тима по бокам
   drawSprite(miraImgs.run[0], hcx-hs*0.55, hcy+20, mSize*0.72, mSize, 1, 'run', t*0.8, 0);
 
-  const textY = H*0.86;
-  const fs = Math.min(W*0.06, H*0.055, 38);
+  const textY = H*0.86, fs = Math.min(W*0.06, H*0.055, 38);
   ctx.font = `${fs}px "Press Start 2P", monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#000'; ctx.fillText('ЛОКИ НАЙДЕН!', W/2+3, textY+3);
@@ -1159,10 +1052,8 @@ function drawFinal(){
   ctx.fillText('ОЧКИ: ' + G.score + '  МОНЕТЫ: ' + G.coins, W/2, textY-fs*1.2);
 
   if (t > 2.5){
-    const btnW = Math.min(W*0.5, 300);
-    const btnH = Math.min(H*0.07, 50);
-    const bx = W/2 - btnW/2;
-    const by = H*0.92;
+    const btnW = Math.min(W*0.5, 300), btnH = Math.min(H*0.07, 50);
+    const bx = W/2 - btnW/2, by = H*0.92;
     drawPixelButton(bx, by, btnW, btnH, 'В МЕНЮ', '#e53935', false);
     G.titleButtons = [{x:bx, y:by, w:btnW, h:btnH, id:'start'}];
   }
@@ -1181,19 +1072,15 @@ function drawSprite(img, x, y, w, h, facing, state, animT, camX){
 
 function drawGameOver(){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const textY = H*0.3;
-  const fs = Math.min(W*0.06, H*0.055, 40);
+  const textY = H*0.3, fs = Math.min(W*0.06, H*0.055, 40);
   ctx.font = `${fs}px "Press Start 2P", monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff';
-  ctx.fillText('ИГРА ОКОНЧЕНА', W/2, textY);
+  ctx.fillStyle = '#fff'; ctx.fillText('ИГРА ОКОНЧЕНА', W/2, textY);
   ctx.font = `${Math.min(W*0.032, 16)}px "Press Start 2P", monospace`;
   ctx.fillText('ОЧКИ: ' + G.score, W/2, textY+fs*1.5);
   ctx.fillText('МОНЕТЫ: ' + G.coins, W/2, textY+fs*2.2);
-  const btnW = Math.min(W*0.5, 300);
-  const btnH = Math.min(H*0.07, 50);
-  const bx = W/2 - btnW/2;
-  const by = H*0.68;
+  const btnW = Math.min(W*0.5, 300), btnH = Math.min(H*0.07, 50);
+  const bx = W/2 - btnW/2, by = H*0.68;
   drawPixelButton(bx, by, btnW, btnH, 'В МЕНЮ', '#e53935', false);
   G.titleButtons = [{x:bx, y:by, w:btnW, h:btnH, id:'start'}];
 }
@@ -1203,9 +1090,7 @@ function draw(){
   if (G.screen === 'intro'){ drawIntro(); return; }
   if (G.screen === 'final'){ drawFinal(); return; }
   if (G.screen === 'gameover'){ drawGameOver(); return; }
-  drawSky();
-  drawHills();
-  drawWorld();
+  drawSky(); drawHills(); drawWorld();
   if (G.lokiMeet){ drawPlayer(); drawLokiMeet(); }
   else drawPlayer();
   drawHUD();
