@@ -13,25 +13,33 @@
     touch-action:none; -webkit-user-select:none; user-select:none;
   }
   #game { position:relative; width:100vw; height:100vh; height:100dvh; height:var(--app-h, 100dvh); }
-  canvas { display:block; width:100%; height:100%; image-rendering: pixelated; image-rendering: crisp-edges; }
-  #heroHidden { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; }
+  canvas { display:block; width:100%; height:100%; image-rendering: pixelated; }
+
+  /* Крупные кнопки управления для телефона */
   #touchControls { position:absolute; inset:0; z-index:6; pointer-events:none; display:none; }
   #touchControls.show { display:block; }
   .btn {
-    position:absolute; bottom:calc(20px + env(safe-area-inset-bottom));
-    width:78px; height:78px; border-radius:6px;
-    background:rgba(255,255,255,0.2);
-    border:3px solid rgba(255,255,255,0.85);
-    color:#fff; font-size:26px;
+    position:absolute;
+    bottom:calc(22px + env(safe-area-inset-bottom));
+    width:104px; height:104px; border-radius:14px;
+    background:rgba(255,255,255,0.25);
+    border:4px solid rgba(255,255,255,0.95);
+    color:#fff; font-size:42px; line-height:1;
     font-family:"Press Start 2P", monospace;
     display:flex; align-items:center; justify-content:center;
     pointer-events:auto; -webkit-tap-highlight-color:transparent;
+    box-shadow:0 6px 0 rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.3);
+    text-shadow:0 2px 4px rgba(0,0,0,0.5);
   }
-  .btn:active, .btn.pressed { background:rgba(255,255,255,0.55); transform:scale(0.94); }
-  #btnLeft { left:16px; }
-  #btnRight { left:104px; }
-  #btnJump { right:16px; width:92px; height:92px; font-size:28px; background:rgba(229,57,53,0.8); }
-  @media (min-width: 1025px) { #touchControls { display:none !important; } }
+  .btn:active,.btn.pressed { background:rgba(255,255,255,0.65); transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,0.25); }
+  #btnLeft  { left:16px; }
+  #btnRight { left:136px; }
+  #btnJump  {
+    right:16px; width:124px; height:124px; font-size:52px;
+    background:rgba(229,57,53,0.85);
+    border-color:rgba(255,255,255,1);
+  }
+  @media (min-width:1025px){ #touchControls{display:none !important;} }
 </style>
 </head>
 <body>
@@ -45,13 +53,9 @@
 </div>
 
 <script>
-// ===== ФАЙЛЫ ПЕРСОНАЖЕЙ =====
 const MIRA_RUN = ["mira_run1.png","mira_run2.png","mira_run3.png","mira_run4.png"];
 const MIRA_JUMP = "mira_jump.png";
-const TIMOFEY_RUN = ["timofey_run1.png","timofey_run2.png","timofey_run3.png","timofey_run4.png"];
-const TIMOFEY_JUMP = "timofey_jump.png";
 const LOKI_IMG = "loki.png";
-
 const MUSIC_FILE="music.mp3", JUMP_SOUND="jump.mp3", COIN_SOUND="ring.mp3", DIE_SOUND="die.mp3", WIN_SOUND="win.mp3";
 
 const gameEl = document.getElementById('game');
@@ -70,109 +74,207 @@ function resize(){
 window.addEventListener('resize', resize);
 resize();
 
-// ===== ЗАГРУЗКА КАРТИНОК =====
-const miraImgs = { run: [], jump: null, ok: false };
-const timofeyImgs = { run: [], jump: null, ok: false };
-const lokiImg = new Image(); lokiImg.src = LOKI_IMG;
-
-function loadFrames(runNames, jumpName, target) {
-  let loaded = 0;
-  const total = runNames.length + 1;
-  function done() {
-    loaded++;
-    if (loaded >= total) target.ok = true;
-  }
-  runNames.forEach((src, i) => {
+const miraImgs = { run:[null,null,null,null], jump:null, loaded:0, total:5, ready:false };
+function loadMira(){
+  MIRA_RUN.forEach((src,i)=>{
     const img = new Image();
-    img.onload = () => { target.run[i] = img; done(); };
-    img.onerror = () => { done(); };
+    img.onload = ()=>{ miraImgs.run[i]=img; miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
+    img.onerror = ()=>{ miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
     img.src = src;
   });
-  const jimg = new Image();
-  jimg.onload = () => { target.jump = jimg; done(); };
-  jimg.onerror = () => { done(); };
-  jimg.src = jumpName;
+  const j = new Image();
+  j.onload = ()=>{ miraImgs.jump=j; miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
+  j.onerror = ()=>{ miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
+  j.src = MIRA_JUMP;
 }
-loadFrames(MIRA_RUN, MIRA_JUMP, miraImgs);
-loadFrames(TIMOFEY_RUN, TIMOFEY_JUMP, timofeyImgs);
+loadMira();
+const lokiImg = new Image(); lokiImg.src = LOKI_IMG;
 
-// ===== АВТО-ХРОМАКЕЙ (если фон однотонный) =====
-// Превращает однотонный фон в прозрачный. Работает для белого/зелёного фона.
-const cutCache = new WeakMap();
-function cutout(img) {
-  if (!img || !img.complete || !img.naturalWidth) return null;
-  if (cutCache.has(img)) return cutCache.get(img);
-  try {
-    const c = document.createElement('canvas');
-    const w = img.naturalWidth, h = img.naturalHeight;
-    c.width = w; c.height = h;
-    const cx = c.getContext('2d');
-    cx.drawImage(img, 0, 0);
-    const data = cx.getImageData(0, 0, w, h);
-    const px = data.data;
-    // Цвет фона по 4 углам
-    const corners = [
-      cx.getImageData(0,0,1,1).data,
-      cx.getImageData(w-1,0,1,1).data,
-      cx.getImageData(0,h-1,1,1).data,
-      cx.getImageData(w-1,h-1,1,1).data
-    ];
-    const bg = {
-      r: (corners[0][0]+corners[1][0]+corners[2][0]+corners[3][0])/4,
-      g: (corners[0][1]+corners[1][1]+corners[2][1]+corners[3][1])/4,
-      b: (corners[0][2]+corners[1][2]+corners[2][2]+corners[3][2])/4
-    };
-    // Если угол уже прозрачный — ничего не режем
-    if (corners[0][3] < 100) {
-      cutCache.set(img, c);
-      return c;
-    }
-    const tol = 60;
-    for (let i = 0; i < px.length; i += 4) {
-      const dr = px[i]-bg.r, dg = px[i+1]-bg.g, db = px[i+2]-bg.b;
-      const dist = Math.sqrt(dr*dr+dg*dg+db*db);
-      if (dist < tol) {
-        px[i+3] = 0;
-      } else if (dist < tol + 40) {
-        px[i+3] = Math.min(255, (dist - tol) * 6);
-      }
-    }
-    cx.putImageData(data, 0, 0);
-    cutCache.set(img, c);
-    return c;
-  } catch(e) {
-    cutCache.set(img, img);
-    return img;
-  }
+// ===== ПИКСЕЛЬНЫЕ ТАЙЛЫ =====
+const TILE = 32;
+function makeTile(drawFn){
+  const c = document.createElement('canvas');
+  c.width = TILE; c.height = TILE;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  drawFn(g);
+  return c;
 }
+function r(g,x,y,w,h,col){ g.fillStyle=col; g.fillRect(x,y,w,h); }
+const TILES = {};
+
+TILES.ground = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#8d5524');
+  r(g,0,0,TILE,4,'#c68642');
+  r(g,0,TILE-4,TILE,4,'#5d3a1a');
+  r(g,0,10,TILE,2,'#5d3a1a');
+  r(g,0,20,TILE,2,'#5d3a1a');
+  r(g,15,0,2,10,'#5d3a1a');
+  r(g,8,12,2,8,'#5d3a1a');
+  r(g,24,12,2,8,'#5d3a1a');
+  r(g,15,22,2,10,'#5d3a1a');
+  r(g,2,2,6,2,'#e0b078');
+});
+TILES.groundTop = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#8d5524');
+  r(g,0,0,TILE,12,'#43a047');
+  r(g,0,0,TILE,4,'#66bb6a');
+  r(g,3,6,2,6,'#2e7d32');
+  r(g,9,4,2,8,'#388e3c');
+  r(g,16,6,2,6,'#2e7d32');
+  r(g,23,3,2,9,'#388e3c');
+  r(g,28,5,2,7,'#2e7d32');
+  r(g,0,12,TILE,2,'#5d3a1a');
+  r(g,0,22,TILE,2,'#5d3a1a');
+  r(g,15,12,2,10,'#5d3a1a');
+  r(g,8,24,2,8,'#5d3a1a');
+  r(g,24,24,2,8,'#5d3a1a');
+});
+TILES.brick = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#b5651d');
+  r(g,0,0,TILE,2,'#e08e45');
+  r(g,0,TILE-2,TILE,2,'#7a3e0a');
+  r(g,0,8,TILE,2,'#7a3e0a');
+  r(g,0,16,TILE,2,'#7a3e0a');
+  r(g,0,24,TILE,2,'#7a3e0a');
+  r(g,16,0,2,8,'#7a3e0a');
+  r(g,8,10,2,6,'#7a3e0a');
+  r(g,24,10,2,6,'#7a3e0a');
+  r(g,16,18,2,6,'#7a3e0a');
+  r(g,8,26,2,6,'#7a3e0a');
+});
+TILES.block = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#ffd54f');
+  r(g,2,2,TILE-4,TILE-4,'#ffeb3b');
+  r(g,0,0,TILE,3,'#e65100');
+  r(g,0,TILE-3,TILE,3,'#e65100');
+  r(g,0,0,3,TILE,'#e65100');
+  r(g,TILE-3,0,3,TILE,'#e65100');
+  r(g,9,10,4,6,'#000');
+  r(g,19,10,4,6,'#000');
+  r(g,10,11,2,2,'#fff');
+  r(g,20,11,2,2,'#fff');
+  r(g,11,20,10,2,'#000');
+  r(g,13,22,6,2,'#000');
+  r(g,5,18,3,2,'rgba(255,100,100,0.6)');
+  r(g,24,18,3,2,'rgba(255,100,100,0.6)');
+  r(g,4,4,5,2,'rgba(255,255,255,0.5)');
+});
+TILES.blockUsed = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#9e9e9e');
+  r(g,2,2,TILE-4,TILE-4,'#bdbdbd');
+  r(g,0,0,TILE,3,'#424242');
+  r(g,0,TILE-3,TILE,3,'#424242');
+  r(g,0,0,3,TILE,'#424242');
+  r(g,TILE-3,0,3,TILE,'#424242');
+  r(g,15,4,2,24,'#424242');
+  r(g,6,14,20,2,'#424242');
+  r(g,10,8,2,6,'#424242');
+  r(g,22,20,2,6,'#424242');
+});
+TILES.pipeTop = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#2e7d32');
+  r(g,0,0,TILE,6,'#66bb6a');
+  r(g,0,6,TILE,4,'#1b5e20');
+  r(g,6,0,4,TILE,'#66bb6a');
+  r(g,20,0,6,TILE,'#1b5e20');
+  r(g,0,TILE-2,TILE,2,'#1b5e20');
+});
+TILES.pipeBody = makeTile(g=>{
+  r(g,0,0,TILE,TILE,'#2e7d32');
+  r(g,6,0,4,TILE,'#66bb6a');
+  r(g,20,0,6,TILE,'#1b5e20');
+});
+TILES.cloud = makeTile(g=>{
+  r(g,4,12,24,10,'#fff');
+  r(g,8,6,16,12,'#fff');
+  r(g,12,2,8,8,'#fff');
+  r(g,8,18,16,4,'#e0e0e0');
+});
+TILES.hill = makeTile(g=>{
+  r(g,0,20,TILE,12,'#4caf50');
+  r(g,4,12,24,8,'#4caf50');
+  r(g,8,4,16,8,'#4caf50');
+  r(g,12,0,8,4,'#4caf50');
+  r(g,10,6,4,4,'#66bb6a');
+});
+TILES.coin = makeTile(g=>{
+  r(g,8,2,16,28,'#ffb300');
+  r(g,4,6,24,20,'#ffb300');
+  r(g,6,4,20,24,'#ffd54f');
+  r(g,10,8,12,16,'#fff59d');
+  r(g,14,4,4,24,'#ff8f00');
+  r(g,2,14,28,4,'#ff8f00');
+});
+TILES.heart = makeTile(g=>{
+  g.clearRect(0,0,TILE,TILE);
+  r(g,6,6,6,6,'#ff1744'); r(g,20,6,6,6,'#ff1744');
+  r(g,4,10,24,10,'#ff1744');
+  r(g,8,20,16,4,'#ff1744'); r(g,12,24,8,4,'#ff1744');
+  r(g,8,8,4,4,'rgba(255,255,255,0.6)');
+  r(g,6,4,20,2,'#b71c1c'); r(g,4,6,2,4,'#b71c1c'); r(g,26,6,2,4,'#b71c1c');
+});
+TILES.bee = makeTile(g=>{
+  g.clearRect(0,0,TILE,TILE);
+  r(g,8,2,7,5,'rgba(255,255,255,0.8)');
+  r(g,17,2,7,5,'rgba(255,255,255,0.8)');
+  r(g,6,10,20,12,'#fbc02d');
+  r(g,8,9,16,14,'#ffd54f');
+  r(g,10,9,3,14,'#212121');
+  r(g,17,9,3,14,'#212121');
+  r(g,26,14,4,4,'#212121');
+  r(g,8,24,2,4,'#212121'); r(g,14,25,2,4,'#212121'); r(g,20,24,2,4,'#212121');
+  r(g,8,12,4,4,'#fff'); r(g,9,13,2,2,'#000');
+  r(g,13,20,4,2,'#212121');
+});
+TILES.spider = makeTile(g=>{
+  g.clearRect(0,0,TILE,TILE);
+  r(g,2,8,6,2,'#1a1a1a'); r(g,2,12,6,2,'#1a1a1a');
+  r(g,2,18,6,2,'#1a1a1a'); r(g,2,22,6,2,'#1a1a1a');
+  r(g,24,8,6,2,'#1a1a1a'); r(g,24,12,6,2,'#1a1a1a');
+  r(g,24,18,6,2,'#1a1a1a'); r(g,24,22,6,2,'#1a1a1a');
+  r(g,8,8,16,16,'#212121');
+  r(g,9,9,14,14,'#6d4c41');
+  r(g,11,10,10,10,'#8d6e63');
+  r(g,10,12,4,4,'#fff'); r(g,18,12,4,4,'#fff');
+  r(g,11,13,2,2,'#000'); r(g,19,13,2,2,'#000');
+  r(g,13,19,6,2,'#fff'); r(g,14,21,4,2,'#fff');
+});
+TILES.flag = makeTile(g=>{
+  r(g,14,0,4,TILE,'#795548');
+  r(g,14,0,2,TILE,'#a1887f');
+  r(g,18,4,12,12,'#e53935');
+  r(g,18,4,12,4,'#f44336');
+  r(g,24,8,4,4,'#fff');
+});
+TILES.bone = makeTile(g=>{
+  g.clearRect(0,0,TILE,TILE);
+  r(g,6,12,20,8,'#fff8e1');
+  r(g,4,8,8,8,'#fff8e1'); r(g,4,16,8,8,'#fff8e1');
+  r(g,20,8,8,8,'#fff8e1'); r(g,20,16,8,8,'#fff8e1');
+});
 
 // ===== ПИКСЕЛИЗАЦИЯ =====
-const pxCache = new WeakMap();
-function pixelated(img, tw, th) {
+const pxCache = new Map();
+function pixelated(img, tw, th){
   if (!img || !img.complete || !img.naturalWidth) return null;
-  const cut = cutout(img);
-  if (!cut) return null;
-  const key = tw + '_' + th;
-  let map = pxCache.get(cut);
-  if (!map) { map = {}; pxCache.set(cut, map); }
-  if (map[key]) return map[key];
-  const pW = Math.max(16, Math.round(tw / 2));
-  const pH = Math.max(16, Math.round(th / 2));
+  const key = img.src + '_' + tw + '_' + th;
+  if (pxCache.has(key)) return pxCache.get(key);
+  const pW = Math.max(16, Math.round(tw/2));
+  const pH = Math.max(16, Math.round(th/2));
   const small = document.createElement('canvas');
   small.width = pW; small.height = pH;
   const sctx = small.getContext('2d');
   sctx.imageSmoothingEnabled = false;
-  const iw = cut.naturalWidth || cut.width;
-  const ih = cut.naturalHeight || cut.height;
-  sctx.drawImage(cut, 0, 0, iw, ih, 0, 0, pW, pH);
-  map[key] = small;
+  sctx.drawImage(img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0, pW, pH);
+  pxCache.set(key, small);
   return small;
 }
 
 // ===== ЗВУКИ =====
 let audioCtx = null;
-function ensureAudio(){ if (!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if (audioCtx.state==='suspended') audioCtx.resume(); }
-function beep(freq, dur, type, vol, delay){
+function ensureAudio(){ if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); if (audioCtx.state==='suspended') audioCtx.resume(); }
+function beep(freq,dur,type,vol,delay){
   ensureAudio(); const t=audioCtx.currentTime+(delay||0);
   const o=audioCtx.createOscillator(), g=audioCtx.createGain();
   o.type=type||'square'; o.frequency.setValueAtTime(freq,t);
@@ -198,209 +300,17 @@ function sndPower(){ [523,659,784,1046].forEach((f,i)=>beep(f,0.14,'square',0.16
 function sndBreak(){ beep(400,0.06,'square',0.15); beep(300,0.08,'square',0.13,0.05); }
 function snd1up(){ [523,659,784,1046,1318].forEach((f,i)=>beep(f,0.12,'triangle',0.16,i*0.09)); }
 
-// ===== ТАЙЛЫ 32×32 =====
-const TILE = 32;
-function makeTile(drawFn){
-  const c = document.createElement('canvas');
-  c.width = TILE; c.height = TILE;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  drawFn(g);
-  return c;
-}
-function r(g, x, y, w, h, col){ g.fillStyle = col; g.fillRect(x, y, w, h); }
-const TILES = {};
-
-TILES.ground = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#8d5524');
-  r(g, 0, 0, TILE, 4, '#c68642');
-  r(g, 0, TILE-4, TILE, 4, '#5d3a1a');
-  r(g, 0, 10, TILE, 2, '#5d3a1a');
-  r(g, 0, 20, TILE, 2, '#5d3a1a');
-  r(g, 15, 0, 2, 10, '#5d3a1a');
-  r(g, 8, 12, 2, 8, '#5d3a1a');
-  r(g, 24, 12, 2, 8, '#5d3a1a');
-  r(g, 15, 22, 2, 10, '#5d3a1a');
-  r(g, 2, 2, 6, 2, '#e0b078');
-});
-TILES.groundTop = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#8d5524');
-  r(g, 0, 0, TILE, 10, '#43a047');
-  r(g, 0, 0, TILE, 4, '#66bb6a');
-  r(g, 3, 6, 2, 6, '#2e7d32');
-  r(g, 9, 4, 2, 8, '#388e3c');
-  r(g, 16, 6, 2, 6, '#2e7d32');
-  r(g, 23, 3, 2, 9, '#388e3c');
-  r(g, 28, 5, 2, 7, '#2e7d32');
-  r(g, 0, 10, TILE, 2, '#5d3a1a');
-  r(g, 0, 20, TILE, 2, '#5d3a1a');
-  r(g, 15, 10, 2, 10, '#5d3a1a');
-  r(g, 8, 22, 2, 10, '#5d3a1a');
-  r(g, 24, 22, 2, 10, '#5d3a1a');
-});
-TILES.brick = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#b5651d');
-  r(g, 0, 0, TILE, 2, '#e08e45');
-  r(g, 0, TILE-2, TILE, 2, '#7a3e0a');
-  r(g, 0, 8, TILE, 2, '#7a3e0a');
-  r(g, 0, 16, TILE, 2, '#7a3e0a');
-  r(g, 0, 24, TILE, 2, '#7a3e0a');
-  r(g, 16, 0, 2, 8, '#7a3e0a');
-  r(g, 8, 10, 2, 6, '#7a3e0a');
-  r(g, 24, 10, 2, 6, '#7a3e0a');
-  r(g, 16, 18, 2, 6, '#7a3e0a');
-  r(g, 8, 26, 2, 6, '#7a3e0a');
-});
-TILES.block = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#ffd54f');
-  r(g, 2, 2, TILE-4, TILE-4, '#ffeb3b');
-  r(g, 0, 0, TILE, 3, '#e65100');
-  r(g, 0, TILE-3, TILE, 3, '#e65100');
-  r(g, 0, 0, 3, TILE, '#e65100');
-  r(g, TILE-3, 0, 3, TILE, '#e65100');
-  r(g, 9, 10, 4, 6, '#000');
-  r(g, 19, 10, 4, 6, '#000');
-  r(g, 10, 11, 2, 2, '#fff');
-  r(g, 20, 11, 2, 2, '#fff');
-  r(g, 11, 20, 10, 2, '#000');
-  r(g, 13, 22, 6, 2, '#000');
-  r(g, 5, 18, 3, 2, 'rgba(255,100,100,0.6)');
-  r(g, 24, 18, 3, 2, 'rgba(255,100,100,0.6)');
-  r(g, 4, 4, 5, 2, 'rgba(255,255,255,0.5)');
-});
-TILES.blockUsed = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#9e9e9e');
-  r(g, 2, 2, TILE-4, TILE-4, '#bdbdbd');
-  r(g, 0, 0, TILE, 3, '#424242');
-  r(g, 0, TILE-3, TILE, 3, '#424242');
-  r(g, 0, 0, 3, TILE, '#424242');
-  r(g, TILE-3, 0, 3, TILE, '#424242');
-  r(g, 15, 4, 2, 24, '#424242');
-  r(g, 6, 14, 20, 2, '#424242');
-  r(g, 10, 8, 2, 6, '#424242');
-  r(g, 22, 20, 2, 6, '#424242');
-});
-TILES.pipeTop = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#2e7d32');
-  r(g, 0, 0, TILE, 6, '#66bb6a');
-  r(g, 0, 6, TILE, 4, '#1b5e20');
-  r(g, 6, 0, 4, TILE, '#66bb6a');
-  r(g, 20, 0, 6, TILE, '#1b5e20');
-  r(g, 0, TILE-2, TILE, 2, '#1b5e20');
-});
-TILES.pipeBody = makeTile(g=>{
-  r(g, 0, 0, TILE, TILE, '#2e7d32');
-  r(g, 6, 0, 4, TILE, '#66bb6a');
-  r(g, 20, 0, 6, TILE, '#1b5e20');
-});
-TILES.cloud = makeTile(g=>{
-  r(g, 4, 12, 24, 10, '#fff');
-  r(g, 8, 6, 16, 12, '#fff');
-  r(g, 12, 2, 8, 8, '#fff');
-  r(g, 8, 18, 16, 4, '#e0e0e0');
-});
-TILES.hill = makeTile(g=>{
-  r(g, 0, 20, TILE, 12, '#4caf50');
-  r(g, 4, 12, 24, 8, '#4caf50');
-  r(g, 8, 4, 16, 8, '#4caf50');
-  r(g, 12, 0, 8, 4, '#4caf50');
-  r(g, 10, 6, 4, 4, '#66bb6a');
-});
-TILES.coin = makeTile(g=>{
-  r(g, 8, 2, 16, 28, '#ffb300');
-  r(g, 4, 6, 24, 20, '#ffb300');
-  r(g, 6, 4, 20, 24, '#ffd54f');
-  r(g, 10, 8, 12, 16, '#fff59d');
-  r(g, 14, 4, 4, 24, '#ff8f00');
-  r(g, 2, 14, 28, 4, '#ff8f00');
-});
-TILES.heart = makeTile(g=>{
-  g.clearRect(0, 0, TILE, TILE);
-  r(g, 6, 6, 6, 6, '#ff1744');
-  r(g, 20, 6, 6, 6, '#ff1744');
-  r(g, 4, 10, 24, 10, '#ff1744');
-  r(g, 8, 20, 16, 4, '#ff1744');
-  r(g, 12, 24, 8, 4, '#ff1744');
-  r(g, 8, 8, 4, 4, 'rgba(255,255,255,0.6)');
-  r(g, 10, 12, 3, 3, 'rgba(255,255,255,0.4)');
-  r(g, 6, 4, 20, 2, '#b71c1c');
-  r(g, 4, 6, 2, 4, '#b71c1c');
-  r(g, 26, 6, 2, 4, '#b71c1c');
-});
-TILES.bee = makeTile(g=>{
-  g.clearRect(0, 0, TILE, TILE);
-  r(g, 8, 2, 7, 5, 'rgba(255,255,255,0.75)');
-  r(g, 17, 2, 7, 5, 'rgba(255,255,255,0.75)');
-  r(g, 10, 3, 3, 2, 'rgba(255,255,255,0.9)');
-  r(g, 19, 3, 3, 2, 'rgba(255,255,255,0.9)');
-  r(g, 6, 10, 20, 12, '#fbc02d');
-  r(g, 8, 9, 16, 14, '#ffd54f');
-  r(g, 10, 9, 3, 14, '#212121');
-  r(g, 17, 9, 3, 14, '#212121');
-  r(g, 26, 14, 4, 4, '#212121');
-  r(g, 8, 24, 2, 4, '#212121');
-  r(g, 14, 25, 2, 4, '#212121');
-  r(g, 20, 24, 2, 4, '#212121');
-  r(g, 8, 12, 4, 4, '#fff');
-  r(g, 9, 13, 2, 2, '#000');
-  r(g, 13, 20, 4, 2, '#212121');
-  r(g, 10, 6, 1, 4, '#212121');
-  r(g, 14, 6, 1, 4, '#212121');
-});
-TILES.spider = makeTile(g=>{
-  g.clearRect(0, 0, TILE, TILE);
-  r(g, 2, 8, 6, 2, '#1a1a1a');
-  r(g, 2, 12, 6, 2, '#1a1a1a');
-  r(g, 2, 18, 6, 2, '#1a1a1a');
-  r(g, 2, 22, 6, 2, '#1a1a1a');
-  r(g, 24, 8, 6, 2, '#1a1a1a');
-  r(g, 24, 12, 6, 2, '#1a1a1a');
-  r(g, 24, 18, 6, 2, '#1a1a1a');
-  r(g, 24, 22, 6, 2, '#1a1a1a');
-  r(g, 0, 7, 3, 2, '#1a1a1a');
-  r(g, 0, 21, 3, 2, '#1a1a1a');
-  r(g, 29, 7, 3, 2, '#1a1a1a');
-  r(g, 29, 21, 3, 2, '#1a1a1a');
-  r(g, 8, 8, 16, 16, '#212121');
-  r(g, 9, 9, 14, 14, '#6d4c41');
-  r(g, 11, 10, 10, 10, '#8d6e63');
-  r(g, 10, 12, 4, 4, '#fff');
-  r(g, 18, 12, 4, 4, '#fff');
-  r(g, 11, 13, 2, 2, '#000');
-  r(g, 19, 13, 2, 2, '#000');
-  r(g, 13, 19, 6, 2, '#fff');
-  r(g, 14, 21, 4, 2, '#fff');
-});
-TILES.flag = makeTile(g=>{
-  r(g, 14, 0, 4, TILE, '#795548');
-  r(g, 14, 0, 2, TILE, '#a1887f');
-  r(g, 18, 4, 12, 12, '#e53935');
-  r(g, 18, 4, 12, 4, '#f44336');
-  r(g, 24, 8, 4, 4, '#fff');
-});
-TILES.bone = makeTile(g=>{
-  g.clearRect(0, 0, TILE, TILE);
-  r(g, 6, 12, 20, 8, '#fff8e1');
-  r(g, 4, 8, 8, 8, '#fff8e1');
-  r(g, 4, 16, 8, 8, '#fff8e1');
-  r(g, 20, 8, 8, 8, '#fff8e1');
-  r(g, 20, 16, 8, 8, '#fff8e1');
-});
-
 // ===== СОСТОЯНИЕ =====
 const G = {
   screen:'title', difficulty:'medium', character:'mira',
   level:0, levelOrder:[], score:0, nextLifeAt:1000, lives:3, coins:0,
   world:null, cameraX:0, time:0,
-  keys:{left:false, right:false, jump:false}, touchJump:false,
+  keys:{left:false,right:false,jump:false}, touchJump:false,
   particles:[], clouds:[],
   titleTime:0, titleButtons:[], introT:0, winT:0,
   dead:false, win:false, lokiMeet:null,
-  player: {
-    x:0, y:0, w:64, h:96, vx:0, vy:0, onGround:false,
-    facing:1, animT:0, state:'idle', big:false, invulnT:0,
-    jumpsLeft:2
-  },
+  player: { x:0, y:0, w:64, h:96, vx:0, vy:0, onGround:false,
+    facing:1, animT:0, state:'idle', big:false, invulnT:0, jumpsLeft:2 },
   DIFFS: {
     easy: {name:'ЛЁГКИЙ',  lives:5, enemySpeed:0.75, enemyCount:0.75, hearts:3},
     medium:{name:'СРЕДНИЙ', lives:3, enemySpeed:1.0,  enemyCount:1.0,  hearts:2},
@@ -446,17 +356,21 @@ function buildWorld(spec){
   for (let y=0; y<H_TILES; y++) tileMap.push(new Array(width).fill(0));
   const groundRow = 16;
 
+  // ===== ЯМЫ: только в средней зоне, не ближе 15 от старта и 20 от финиша =====
   const gaps = [];
+  const safeStart = 20;
+  const safeEnd = width - 25;
   const gapCount = 4 + Math.floor(rng()*2);
-  let gx = 20;
+  let gx = safeStart + 10;
   for (let i=0; i<gapCount; i++){
-    const len = 4 + Math.floor(rng()*3);
-    if (gx + len < width - 25){
+    const len = 3 + Math.floor(rng()*2); // 3–4 тайла (легче перепрыгнуть с двойным)
+    if (gx + len < safeEnd - 5){
       gaps.push([gx, len]);
-      gx += len + 15 + Math.floor(rng()*10);
+      gx += len + 18 + Math.floor(rng()*8);
     }
   }
 
+  // Земля и трава
   for (let x=0; x<width; x++){
     let isGap = false;
     for (const [gs, gl] of gaps) if (x >= gs && x < gs+gl){ isGap = true; break; }
@@ -470,11 +384,18 @@ function buildWorld(spec){
   const enemyList = [];
   const heartBlocks = [];
 
+  // Платформы (не над ямами)
   const numPlatforms = 10;
   for (let i=0; i<numPlatforms; i++){
-    const px = 20 + Math.floor(i*(width-50)/numPlatforms + rng()*10);
+    const px = 22 + Math.floor(i*(width-50)/numPlatforms + rng()*8);
     const py = 10 + Math.floor(rng()*4);
     const pw = 3 + Math.floor(rng()*3);
+    // Проверка, что платформа не попадает в яму
+    let ok = true;
+    for (let k=0; k<pw; k++){
+      for (const [gs, gl] of gaps) if (px+k >= gs-1 && px+k <= gs+gl) ok = false;
+    }
+    if (!ok) continue;
     for (let k=0; k<pw; k++){
       if (px+k < width && py >= 0) tileMap[py][px+k] = 3;
     }
@@ -483,6 +404,7 @@ function buildWorld(spec){
     }
   }
 
+  // Кубики со смайликом
   const numBlocks = 10;
   for (let i=0; i<numBlocks; i++){
     const bx = 15 + Math.floor(i*(width-40)/numBlocks + rng()*8);
@@ -492,20 +414,16 @@ function buildWorld(spec){
       coinTiles.push({x: bx, y: by-1});
     }
   }
-
+  // Встроенные в подиумы
   for (let i=0; i<numPlatforms; i++){
-    const px = 20 + Math.floor(i*(width-50)/numPlatforms + rng()*10);
+    const px = 22 + Math.floor(i*(width-50)/numPlatforms + rng()*8);
     const py = 10 + Math.floor(rng()*4);
-    const pw = 3 + Math.floor(rng()*3);
-    if (rng() < 0.4 && py-1 >= 0){
-      tileMap[py-1][px] = 4;
-    }
+    if (rng() < 0.4 && py-1 >= 0 && px < width) tileMap[py-1][px] = 4;
   }
 
+  // Сердечки (2–3)
   const allBlocks = [];
-  for (let y=0; y<H_TILES; y++) for (let x=0; x<width; x++){
-    if (tileMap[y][x] === 4) allBlocks.push({x, y});
-  }
+  for (let y=0; y<H_TILES; y++) for (let x=0; x<width; x++) if (tileMap[y][x]===4) allBlocks.push({x,y});
   const heartCount = Math.min(diff.hearts, allBlocks.length);
   const indices = allBlocks.map((_,i)=>i);
   for (let i=indices.length-1; i>0; i--){
@@ -517,11 +435,14 @@ function buildWorld(spec){
     heartBlocks.push(b.x + ',' + b.y);
   }
 
+  // Трубы (не над ямами)
   const numPipes = 2;
   for (let i=0; i<numPipes; i++){
     const px = 30 + Math.floor(i*(width-60)/numPipes + rng()*20);
     const ph = 3 + Math.floor(rng()*2);
-    if (px+1 < width){
+    let ok = true;
+    for (const [gs, gl] of gaps) if (px+1 >= gs-1 && px <= gs+gl) ok = false;
+    if (px+1 < width && ok){
       tileMap[groundRow-ph-1][px] = 6;
       tileMap[groundRow-ph-1][px+1] = 6;
       for (let k=0; k<ph; k++){
@@ -531,9 +452,13 @@ function buildWorld(spec){
     }
   }
 
+  // Враги
   const spiderCount = Math.max(2, Math.round(4*diff.enemyCount));
   for (let i=0; i<spiderCount; i++){
-    const sx = 20 + Math.floor(i*(width-40)/spiderCount + rng()*10);
+    const sx = 24 + Math.floor(i*(width-50)/spiderCount + rng()*10);
+    let ok = true;
+    for (const [gs, gl] of gaps) if (sx >= gs && sx < gs+gl) ok = false;
+    if (!ok) continue;
     enemyList.push({
       kind:'spider', x: sx*TILE, y: (groundRow-1)*TILE,
       minX: Math.max(0, (sx-4)*TILE), maxX: Math.min(width*TILE, (sx+4)*TILE),
@@ -543,7 +468,7 @@ function buildWorld(spec){
   }
   const beeCount = Math.max(2, Math.round(4*diff.enemyCount));
   for (let i=0; i<beeCount; i++){
-    const bx = 15 + Math.floor(i*(width-30)/beeCount + rng()*10);
+    const bx = 18 + Math.floor(i*(width-40)/beeCount + rng()*10);
     const baseY = (groundRow-4)*TILE;
     enemyList.push({
       kind:'bee', x: bx*TILE, y: baseY, baseY: baseY,
@@ -553,25 +478,18 @@ function buildWorld(spec){
     });
   }
 
-  const flagX = width - 10;
+  // Флаг — на твёрдой земле
+  const flagX = width - 12;
   const flagY = groundRow - 3;
 
-  return {
-    width, height: H_TILES, tileMap, gaps, groundRow,
+  return { width, height: H_TILES, tileMap, gaps, groundRow,
     coinTiles, enemyList, heartBlocks, flagX, flagY,
-    timeOfDay: spec.timeOfDay,
-    heartList: []
-  };
+    timeOfDay: spec.timeOfDay, heartList: [] };
 }
 
 // ===== МАСШТАБ =====
-let sX = 1;
 let tilePx = 32;
-function calcScale(){
-  tilePx = W / 16;
-  sX = tilePx / TILE;
-  G.tileScale = sX;
-}
+function calcScale(){ tilePx = W / 16; }
 function worldPxX(tx){ return tx * tilePx; }
 function worldPxY(ty){ return ty * tilePx; }
 
@@ -592,19 +510,15 @@ function startLevel(idx){
   p.h = tilePx * 1.6;
   p.vx = 0; p.vy = 0; p.onGround = false;
   p.facing = 1; p.animT = 0; p.state = 'idle';
-  p.big = false; p.invulnT = 0;
+  p.big = false;
+  p.invulnT = 0;        // ⬅ БЕЗ мигания на старте
   p.jumpsLeft = 2;
 
   G.clouds = [];
   for (let i=0; i<8; i++){
-    G.clouds.push({
-      x: Math.random()*W,
-      y: H*(0.05 + Math.random()*0.2),
-      s: 0.8 + Math.random()*0.6,
-      v: 0.1 + Math.random()*0.2
-    });
+    G.clouds.push({ x: Math.random()*W, y: H*(0.05+Math.random()*0.2),
+      s: 0.8+Math.random()*0.6, v: 0.1+Math.random()*0.2 });
   }
-
   G.screen = 'intro';
   G.introT = 0;
 }
@@ -617,9 +531,7 @@ function update(dt){
     if (G.introT > 2.2){ G.screen='game'; try{ music.play().catch(()=>{}); }catch(e){} }
     return;
   }
-  if (G.screen === 'gameover' || G.screen === 'final'){
-    G.winT += dt; updateClouds(dt, 15); return;
-  }
+  if (G.screen === 'gameover' || G.screen === 'final'){ G.winT += dt; updateClouds(dt, 15); return; }
   if (G.screen !== 'game') return;
 
   if (G.lokiMeet){
@@ -629,7 +541,6 @@ function update(dt){
     if (G.lokiMeet.t > 2.4) finishLevel();
     return;
   }
-
   if (G.dead || G.win){ G.winT += dt; return; }
 
   G.time += dt;
@@ -643,10 +554,8 @@ function update(dt){
   if (G.keys.jump || G.touchJump){
     if (p.jumpsLeft > 0){
       p.vy = p.onGround ? -tilePx*22 : -tilePx*18;
-      p.onGround = false;
-      p.jumpsLeft--;
-      p.state = 'jump';
-      sndJump();
+      p.onGround = false; p.jumpsLeft--;
+      p.state = 'jump'; sndJump();
     }
     G.keys.jump = false; G.touchJump = false;
   }
@@ -684,15 +593,11 @@ function update(dt){
               const key = tx + ',' + ty;
               if (w.heartBlocks.includes(key)){
                 w.heartList.push({
-                  x: tx*tilePx + tilePx/2,
-                  y: ty*tilePx - tilePx*0.3,
-                  vx: (p.facing>0?1:-1)*tilePx*5,
-                  vy: -tilePx*9,
+                  x: tx*tilePx + tilePx/2, y: ty*tilePx - tilePx*0.3,
+                  vx: (p.facing>0?1:-1)*tilePx*5, vy: -tilePx*9,
                   taken:false, bob:0, onGround:false, spawnT:0
                 });
-              } else {
-                G.coins++; giveScore(10); sndCoin();
-              }
+              } else { G.coins++; giveScore(10); sndCoin(); }
             }
           } else {
             if (p.vx > 0 && prevX + halfW <= tpx + 4){ p.x = tpx - halfW; p.vx = 0; }
@@ -721,23 +626,18 @@ function update(dt){
       pu.spawnT += dt; pu.bob += dt*5;
       if (pu.spawnT < 0.08) continue;
       pu.vy += tilePx * 40 * dt;
-      pu.x += pu.vx * dt;
-      pu.y += pu.vy * dt;
+      pu.x += pu.vx * dt; pu.y += pu.vy * dt;
       pu.vx = Math.max(-tilePx*4, Math.min(tilePx*4, pu.vx));
       const gY = (w.groundRow)*tilePx - tilePx*0.9;
       let inGap = false;
-      for (const [gs, gl] of w.gaps){
-        if (pu.x > gs*tilePx && pu.x < (gs+gl)*tilePx){ inGap = true; break; }
-      }
+      for (const [gs, gl] of w.gaps) if (pu.x > gs*tilePx && pu.x < (gs+gl)*tilePx){ inGap=true; break; }
       if (!inGap && pu.y + tilePx*0.4 >= gY && pu.vy >= 0){
         pu.y = gY; pu.vy = 0; pu.onGround = true;
         if (Math.abs(pu.vx) < tilePx*2) pu.vx = (pu.vx>=0?1:-1)*tilePx*3;
         pu.vx *= 0.985;
       }
       if (Math.abs(p.x - pu.x) < halfW + tilePx*0.7 && Math.abs(p.y - pu.y) < halfH + tilePx*0.7){
-        pu.taken = true;
-        giveScore(100);
-        sndPower();
+        pu.taken = true; giveScore(100); sndPower();
         if (!p.big){ p.big = true; p.w = tilePx*1.3; p.h = tilePx*2.0; p.invulnT = 1.4; }
         G.lives++;
         spawnParticles(pu.x - G.cameraX, pu.y, '#ff4081');
@@ -751,8 +651,7 @@ function update(dt){
     const cx = c.x*tilePx + tilePx/2;
     const cy = c.y*tilePx + tilePx/2 + Math.sin(c.bob)*3;
     if (Math.abs(p.x - cx) < halfW + tilePx*0.6 && Math.abs(p.y - cy) < halfH + tilePx*0.6){
-      c.taken = true;
-      G.coins++; giveScore(10); sndCoin();
+      c.taken = true; G.coins++; giveScore(10); sndCoin();
       spawnParticles(cx - G.cameraX, cy, '#ffd54f');
     }
   }
@@ -792,8 +691,7 @@ function update(dt){
   const fx = w.flagX * tilePx;
   const fy = w.flagY * tilePx;
   if (p.x > fx - tilePx*1.5 && p.x < fx + tilePx*1.5 && p.y > fy - tilePx*2 && p.y < fy + tilePx*4){
-    startLokiMeet();
-    return;
+    startLokiMeet(); return;
   }
 
   for (const pt of G.particles){ pt.x += pt.vx*dt; pt.y += pt.vy*dt; pt.vy += 700*dt; pt.life -= dt; }
@@ -912,51 +810,53 @@ function spawnParticles(x, y, color){
     G.particles.push({x, y, vx:(Math.random()-0.5)*300, vy:-Math.random()*250-50, life:0.5+Math.random()*0.4, color});
 }
 
-// ===== РЕНДЕР ПЕРСОНАЖА (отдельные кадры) =====
-// target = miraImgs или timofeyImgs
-function drawCharacterFrames(target, x, y, w, h, facing, state, animT, camX) {
-  if (!target.ok) {
-    // заглушка
-    const sxScreen = x - camX;
-    ctx.fillStyle = '#ffcc80';
-    ctx.beginPath(); ctx.roundRect(sxScreen - w/2, y - h/2, w, h, 10); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.roundRect(sxScreen - w/2, y - h/2, w, h, 10); ctx.stroke();
-    return;
-  }
-  let img = null;
-  if (state === 'jump' || state === 'die') {
-    img = target.jump || target.run[0];
-  } else if (state === 'run') {
-    const n = target.run.length || 4;
-    const idx = Math.floor(animT * 12) % n;
-    img = target.run[idx] || target.run[0];
-  } else { // idle
-    img = target.run[0];
-  }
-  if (!img) return;
-  const pxImg = pixelated(img, w, h);
-  if (!pxImg) return;
-  const sxScreen = x - camX;
-  ctx.save();
-  if (facing < 0) {
-    ctx.translate(sxScreen, y);
-    ctx.scale(-1, 1);
-    ctx.drawImage(pxImg, -w/2, -h/2, w, h);
-  } else {
-    ctx.drawImage(pxImg, sxScreen - w/2, y - h/2, w, h);
-  }
-  ctx.restore();
-}
+// ===== РЕНДЕР ПЕРСОНАЖА (ПЛОТНАЯ ОТРИСОВКА БЕЗ ПРОЗРАЧНОСТИ) =====
+function drawPlayer(){
+  const p = G.player;
+  const halfW = p.w/2, halfH = p.h/2;
+  const sprW = p.big ? p.w*1.2 : p.w;
+  const sprH = p.big ? p.h*1.2 : p.h;
+  const sx = p.x - G.cameraX;
+  const sy = p.y;
 
-function drawSprite(img, x, y, w, h, facing, state, animT, camX){
-  if (!img) return;
-  const pxImg = pixelated(img, w, h);
-  if (!pxImg) return;
-  const sxScreen = x - camX;
+  // Мигание ТОЛЬКО при неуязвимости после удара (invulnT > 0),
+  // но не на старте уровня — invulnT = 0.
+  if (p.invulnT > 0 && Math.floor(p.invulnT*20)%2 === 0) return;
+
+  let img = null;
+  if (miraImgs.ready){
+    if (p.state === 'jump' || p.state === 'die') img = miraImgs.jump || miraImgs.run[0];
+    else if (p.state === 'run') img = miraImgs.run[Math.floor(p.animT*12) % 4] || miraImgs.run[0];
+    else img = miraImgs.run[0];
+  }
+
   ctx.save();
-  if (facing < 0){ ctx.translate(sxScreen, y); ctx.scale(-1,1); ctx.drawImage(pxImg, -w/2, -h/2, w, h); }
-  else { ctx.drawImage(pxImg, sxScreen-w/2, y-h/2, w, h); }
+  ctx.globalAlpha = 1; // ⬅ всегда полный альфа
+  if (img && img.complete && img.naturalWidth > 0){
+    const pxImg = pixelated(img, sprW, sprH);
+    if (pxImg){
+      if (p.facing < 0){
+        ctx.translate(sx, sy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(pxImg, -sprW/2, -sprH/2, sprW, sprH);
+      } else {
+        ctx.drawImage(pxImg, sx - sprW/2, sy - sprH/2, sprW, sprH);
+      }
+      ctx.restore();
+      return;
+    }
+  }
+  // Заглушка — яркий человечек
+  ctx.fillStyle = '#ff4081';
+  ctx.beginPath(); ctx.roundRect(-halfW, -halfH, p.w, p.h, 8); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(-halfW*0.3, -halfH*0.4, halfW*0.2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(halfW*0.3, -halfH*0.4, halfW*0.2, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.arc(-halfW*0.3, -halfH*0.4, halfW*0.1, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(halfW*0.3, -halfH*0.4, halfW*0.1, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(0, -halfH*0.1, halfW*0.4, 0.1, Math.PI-0.1); ctx.stroke();
   ctx.restore();
 }
 
@@ -972,8 +872,7 @@ function drawSky(){
   if (isEvening){
     for (let i=0; i<40; i++){
       const sx = (i*137)%W, sy = (i*53)%(H*0.5);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(sx, sy, 2, 2);
+      ctx.fillStyle = '#fff'; ctx.fillRect(sx, sy, 2, 2);
     }
     const mx = W*0.85, my = H*0.13, mr = Math.min(W,H)*0.06;
     ctx.fillStyle = '#fffde7';
@@ -994,30 +893,18 @@ function drawSky(){
     ctx.globalAlpha = 1;
   }
 }
+
 function drawHills(){
-  const baseY = H * 0.9;
+  const baseY = H * 0.8;
   ctx.save();
   ctx.translate(-G.cameraX*0.25, 0);
   for (let i=-1; i<8; i++){
     const hx = i*W*0.5;
-    const hw = W*0.5;
+    const hw = W*0.45;
+    const hh = H*0.25;
     const tileSz = hw / 10;
     for (let k=0; k<10; k++){
-      const rows = Math.floor((10-k) * 0.9);
-      for (let r=0; r<rows; r++){
-        ctx.drawImage(TILES.hill, hx + k*tileSz, baseY - (rows-r)*tileSz, tileSz+1, tileSz+1);
-      }
-    }
-  }
-  ctx.restore();
-  ctx.save();
-  ctx.translate(-G.cameraX*0.5, 0);
-  for (let i=-1; i<10; i++){
-    const hx = i*W*0.45 + W*0.1;
-    const hw = W*0.4;
-    const tileSz = hw / 8;
-    for (let k=0; k<8; k++){
-      const rows = Math.floor((8-k) * 0.8);
+      const rows = Math.floor((10-k) * (hh / tileSz));
       for (let r=0; r<rows; r++){
         ctx.drawImage(TILES.hill, hx + k*tileSz, baseY - (rows-r)*tileSz, tileSz+1, tileSz+1);
       }
@@ -1080,17 +967,7 @@ function drawWorld(){
     ctx.fillRect(pt.x+G.cameraX, pt.y, 6, 6);
   }
   ctx.globalAlpha = 1;
-
   ctx.restore();
-}
-
-function drawPlayer(){
-  const p = G.player;
-  if (p.invulnT > 0 && Math.floor(p.invulnT*20)%2 === 0) return;
-  const target = G.character === 'mira' ? miraImgs : timofeyImgs;
-  const sprW = p.big ? p.w*1.2 : p.w;
-  const sprH = p.big ? p.h*1.2 : p.h;
-  drawCharacterFrames(target, p.x, p.y, sprW, sprH, p.facing, p.state, p.animT, G.cameraX);
 }
 
 function drawHUD(){
@@ -1147,38 +1024,26 @@ function drawTitle(){
   for (let x=0; x<W; x+=tilePx){
     ctx.drawImage(TILES.groundTop, x, baseY, tilePx+1, tilePx+1);
   }
-  ctx.fillStyle = '#5d3a1a';
-  ctx.fillRect(0, baseY+tilePx, W, H);
+  ctx.fillStyle = '#5d3a1a'; ctx.fillRect(0, baseY+tilePx, W, H);
 
   const titleFont = Math.min(W*0.07, H*0.05, 42);
   ctx.font = `${titleFont}px "Press Start 2P", monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#000';
-  ctx.fillText('МИРА И ТИМА', W/2+3, H*0.14+3);
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillText('МИРА И ТИМА', W/2, H*0.14);
+  ctx.fillStyle = '#000'; ctx.fillText('МИРА И ТИМА', W/2+3, H*0.14+3);
+  ctx.fillStyle = '#ffd54f'; ctx.fillText('МИРА И ТИМА', W/2, H*0.14);
   ctx.font = `${titleFont*0.85}px "Press Start 2P", monospace`;
-  ctx.fillStyle = '#000';
-  ctx.fillText('В ПОИСКАХ ЛОКИ', W/2+3, H*0.24+3);
-  ctx.fillStyle = '#4fc3f7';
-  ctx.fillText('В ПОИСКАХ ЛОКИ', W/2, H*0.24);
+  ctx.fillStyle = '#000'; ctx.fillText('В ПОИСКАХ ЛОКИ', W/2+3, H*0.24+3);
+  ctx.fillStyle = '#4fc3f7'; ctx.fillText('В ПОИСКАХ ЛОКИ', W/2, H*0.24);
 
   const previewSize = Math.min(W*0.18, H*0.26, 160);
   const previewY = H*0.52;
-  // Превью: используем отдельные кадры
-  if (miraImgs.run[0]) {
+  if (miraImgs.run[0]){
     const pxImg = pixelated(miraImgs.run[0], previewSize*0.72, previewSize);
     if (pxImg) ctx.drawImage(pxImg, W*0.22 - previewSize*0.36, previewY - previewSize/2, previewSize*0.72, previewSize);
   }
-  if (timofeyImgs.run[0]) {
-    const pxImg = pixelated(timofeyImgs.run[0], previewSize*0.72, previewSize);
-    if (pxImg) ctx.drawImage(pxImg, W*0.78 - previewSize*0.36, previewY - previewSize/2, previewSize*0.72, previewSize);
-  }
-
   ctx.fillStyle = '#fff';
   ctx.font = `${Math.min(W*0.032, 16)}px "Press Start 2P", monospace`;
   ctx.fillText('МИРА', W*0.22, previewY-previewSize*0.55);
-  ctx.fillText('ТИМА', W*0.78, previewY-previewSize*0.55);
 
   G.titleButtons = [];
   const diffY = H*0.68;
@@ -1204,21 +1069,13 @@ function drawTitle(){
   const startY = H*0.79;
   drawPixelButton(btnX, startY, btnW, btnH, 'СТАРТ', '#e53935', false);
   G.titleButtons.push({x:btnX, y:startY, w:btnW, h:btnH, id:'start'});
-  const chooseY = startY + btnH + 10;
-  const curName = G.character === 'mira' ? 'МИРА' : 'ТИМА';
-  drawPixelButton(btnX, chooseY, btnW, btnH, 'ПЕРСОНАЖ: ' + curName, '#1e88e5', false);
-  G.titleButtons.push({x:btnX, y:chooseY, w:btnW, h:btnH, id:'choose'});
 }
 
 function drawPixelButton(x, y, w, h, text, color, active){
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  ctx.fillRect(x+4, y+4, w, h);
-  ctx.fillStyle = color;
-  ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  ctx.fillRect(x, y, w, 6);
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.fillRect(x, y+h-6, w, 6);
+  ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x+4, y+4, w, h);
+  ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(x, y, w, 6);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x, y+h-6, w, 6);
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
   ctx.strokeRect(x+1.5, y+1.5, w-3, h-3);
   ctx.fillStyle = '#fff';
@@ -1229,10 +1086,15 @@ function drawPixelButton(x, y, w, h, text, color, active){
 
 function drawIntro(){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-  const target = G.character === 'mira' ? miraImgs : timofeyImgs;
   const sprW = Math.min(W*0.24, H*0.22, 180);
   const sprH = sprW*1.45;
-  drawCharacterFrames(target, W/2, H*0.52, sprW, sprH, 1, 'idle', 0, 0);
+  if (miraImgs.ready && miraImgs.run[0]){
+    const pxImg = pixelated(miraImgs.run[0], sprW, sprH);
+    if (pxImg) ctx.drawImage(pxImg, W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
+  } else {
+    ctx.fillStyle = '#ff4081';
+    ctx.fillRect(W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
+  }
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = `${Math.min(W*0.06, 32)}px "Press Start 2P", monospace`;
@@ -1266,14 +1128,7 @@ function drawFinal(){
   const hs = Math.min(W*0.38, H*0.32, 300)*pulse;
   const hcx = W/2, hcy = H*0.44;
   const tileSz = hs / 6;
-  const heartMap = [
-    '0110110',
-    '1111111',
-    '1111111',
-    '0111110',
-    '0011100',
-    '0001000',
-  ];
+  const heartMap = ['0110110','1111111','1111111','0111110','0011100','0001000'];
   for (let row=0; row<heartMap.length; row++){
     for (let col=0; col<heartMap[row].length; col++){
       if (heartMap[row][col] === '1'){
@@ -1282,7 +1137,6 @@ function drawFinal(){
       }
     }
   }
-
   const lSize = hs*0.5;
   if (lokiImg.complete && lokiImg.naturalWidth > 0){
     ctx.save(); ctx.translate(hcx, hcy-10); ctx.rotate(Math.sin(t*6)*0.12);
@@ -1291,17 +1145,15 @@ function drawFinal(){
     ctx.restore();
   }
   const mSize = hs*0.45;
-  drawCharacterFrames(miraImgs, hcx-hs*0.55, hcy+20, mSize*0.72, mSize, 1, 'run', t*0.8, 0);
-  drawCharacterFrames(timofeyImgs, hcx+hs*0.55, hcy+20, mSize*0.72, mSize, -1, 'run', t*0.8+0.4, 0);
+  // Мира и Тима по бокам
+  drawSprite(miraImgs.run[0], hcx-hs*0.55, hcy+20, mSize*0.72, mSize, 1, 'run', t*0.8, 0);
 
   const textY = H*0.86;
   const fs = Math.min(W*0.06, H*0.055, 38);
   ctx.font = `${fs}px "Press Start 2P", monospace`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#000';
-  ctx.fillText('ЛОКИ НАЙДЕН!', W/2+3, textY+3);
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillText('ЛОКИ НАЙДЕН!', W/2, textY);
+  ctx.fillStyle = '#000'; ctx.fillText('ЛОКИ НАЙДЕН!', W/2+3, textY+3);
+  ctx.fillStyle = '#ffd54f'; ctx.fillText('ЛОКИ НАЙДЕН!', W/2, textY);
   ctx.fillStyle = '#fff';
   ctx.font = `${Math.min(W*0.028, 14)}px "Press Start 2P", monospace`;
   ctx.fillText('ОЧКИ: ' + G.score + '  МОНЕТЫ: ' + G.coins, W/2, textY-fs*1.2);
@@ -1314,6 +1166,17 @@ function drawFinal(){
     drawPixelButton(bx, by, btnW, btnH, 'В МЕНЮ', '#e53935', false);
     G.titleButtons = [{x:bx, y:by, w:btnW, h:btnH, id:'start'}];
   }
+}
+
+function drawSprite(img, x, y, w, h, facing, state, animT, camX){
+  if (!img) return;
+  const pxImg = pixelated(img, w, h);
+  if (!pxImg) return;
+  const sx = x - camX;
+  ctx.save();
+  if (facing < 0){ ctx.translate(sx, y); ctx.scale(-1,1); ctx.drawImage(pxImg, -w/2, -h/2, w, h); }
+  else { ctx.drawImage(pxImg, sx-w/2, y-h/2, w, h); }
+  ctx.restore();
 }
 
 function drawGameOver(){
