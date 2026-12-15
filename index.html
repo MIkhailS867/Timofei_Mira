@@ -15,22 +15,34 @@
   #game { position:relative; width:100vw; height:100vh; height:100dvh; height:var(--app-h, 100dvh); }
   canvas { display:block; width:100%; height:100%; image-rendering: pixelated; }
 
+  /* ОГРОМНЫЕ кнопки управления */
   #touchControls { position:absolute; inset:0; z-index:6; pointer-events:none; display:none; }
   #touchControls.show { display:block; }
   .btn {
-    position:absolute; bottom:calc(22px + env(safe-area-inset-bottom));
-    width:104px; height:104px; border-radius:14px;
-    background:rgba(255,255,255,0.25); border:4px solid rgba(255,255,255,0.95);
-    color:#fff; font-size:42px; line-height:1; font-family:"Press Start 2P", monospace;
+    position:absolute;
+    bottom:calc(16px + env(safe-area-inset-bottom));
+    width:140px; height:140px; border-radius:20px;
+    background:rgba(255,255,255,0.28);
+    border:5px solid rgba(255,255,255,0.95);
+    color:#fff; font-size:56px; line-height:1;
+    font-family:"Press Start 2P", monospace;
     display:flex; align-items:center; justify-content:center;
     pointer-events:auto; -webkit-tap-highlight-color:transparent;
-    box-shadow:0 6px 0 rgba(0,0,0,0.25), inset 0 2px 0 rgba(255,255,255,0.3);
-    text-shadow:0 2px 4px rgba(0,0,0,0.5);
+    box-shadow:0 8px 0 rgba(0,0,0,0.3), inset 0 3px 0 rgba(255,255,255,0.35);
+    text-shadow:0 3px 6px rgba(0,0,0,0.6);
   }
-  .btn:active,.btn.pressed { background:rgba(255,255,255,0.65); transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,0.25); }
-  #btnLeft  { left:16px; }
-  #btnRight { left:136px; }
-  #btnJump  { right:16px; width:124px; height:124px; font-size:52px; background:rgba(229,57,53,0.85); border-color:rgba(255,255,255,1); }
+  .btn:active,.btn.pressed {
+    background:rgba(255,255,255,0.7);
+    transform:translateY(6px);
+    box-shadow:0 2px 0 rgba(0,0,0,0.3);
+  }
+  #btnLeft  { left:12px; }
+  #btnRight { left:164px; }
+  #btnJump  {
+    right:12px; width:160px; height:160px; font-size:70px;
+    background:rgba(229,57,53,0.9);
+    border-color:rgba(255,255,255,1);
+  }
   @media (min-width:1025px){ #touchControls{display:none !important;} }
 </style>
 </head>
@@ -45,15 +57,14 @@
 </div>
 
 <script>
+// ===== ФАЙЛЫ =====
 const MIRA_RUN = ["mira_run1.png","mira_run2.png","mira_run3.png","mira_run4.png"];
 const MIRA_JUMP = "mira_jump.png";
 const LOKI_IMG = "loki.png";
 const MUSIC_FILE="music.mp3", JUMP_SOUND="jump.mp3", COIN_SOUND="ring.mp3", DIE_SOUND="die.mp3", WIN_SOUND="win.mp3";
 
-const gameEl = document.getElementById('game');
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
-ctx.imageSmoothingEnabled = false;
 let W, H, DPR;
 
 function resize(){
@@ -61,29 +72,29 @@ function resize(){
   W = cv.clientWidth; H = cv.clientHeight;
   cv.width = W*DPR; cv.height = H*DPR;
   ctx.setTransform(DPR,0,0,DPR,0,0);
-  ctx.imageSmoothingEnabled = false;
 }
 window.addEventListener('resize', resize);
 resize();
 
-// ===== ЗАГРУЗКА =====
-const miraImgs = { run:[null,null,null,null], jump:null, loaded:0, total:5, ready:false };
+// ===== ЗАГРУЗКА ПЕРСОНАЖА =====
+const miraImgs = { run:[null,null,null,null], jump:null, ready:false };
+let miraLoaded = 0;
 function loadMira(){
   MIRA_RUN.forEach((src,i)=>{
     const img = new Image();
-    img.onload = ()=>{ miraImgs.run[i]=img; miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
-    img.onerror = ()=>{ miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
+    img.onload = ()=>{ miraImgs.run[i]=img; if(++miraLoaded>=5) miraImgs.ready=true; };
+    img.onerror = ()=>{ if(++miraLoaded>=5) miraImgs.ready=true; };
     img.src = src;
   });
   const j = new Image();
-  j.onload = ()=>{ miraImgs.jump=j; miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
-  j.onerror = ()=>{ miraImgs.loaded++; if(miraImgs.loaded>=miraImgs.total) miraImgs.ready=true; };
+  j.onload = ()=>{ miraImgs.jump=j; if(++miraLoaded>=5) miraImgs.ready=true; };
+  j.onerror = ()=>{ if(++miraLoaded>=5) miraImgs.ready=true; };
   j.src = MIRA_JUMP;
 }
 loadMira();
 const lokiImg = new Image(); lokiImg.src = LOKI_IMG;
 
-// ===== ПИКСЕЛЬНЫЕ ТАЙЛЫ =====
+// ===== ТАЙЛЫ 32×32 =====
 const TILE = 32;
 function makeTile(drawFn){
   const c = document.createElement('canvas'); c.width = TILE; c.height = TILE;
@@ -178,38 +189,6 @@ TILES.bone = makeTile(g=>{
   r(g,20,8,8,8,'#fff8e1'); r(g,20,16,8,8,'#fff8e1');
 });
 
-// ===== ПИКСЕЛИЗАЦИЯ С ПЛОТНОЙ ОТРИСОВКОЙ =====
-const pxCache = new Map();
-function pixelated(img, tw, th){
-  if (!img || !img.complete || !img.naturalWidth) return null;
-  const key = img.src + '_' + Math.round(tw) + '_' + Math.round(th);
-  if (pxCache.has(key)) return pxCache.get(key);
-
-  // Буфер пониженного разрешения (плотный)
-  const pW = Math.max(32, Math.round(tw/2));
-  const pH = Math.max(32, Math.round(th/2));
-  const small = document.createElement('canvas');
-  small.width = pW; small.height = pH;
-  const sctx = small.getContext('2d');
-  sctx.imageSmoothingEnabled = false;
-  // Чёрная подложка (силуэт) — чтобы персонаж не был прозрачным
-  const iw = img.naturalWidth, ih = img.naturalHeight;
-  const ratio = Math.min(pW/iw, pH/ih);
-  const dw = iw*ratio, dh = ih*ratio;
-  const dx = (pW-dw)/2, dy = (pH-dh)/2;
-  sctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw, dh);
-  // Пройтись по альфе и сделать её 255 (убрать прозрачность)
-  const idata = sctx.getImageData(0,0,pW,pH);
-  const d = idata.data;
-  for (let i=3; i<d.length; i+=4){
-    if (d[i] > 20) d[i] = 255;
-  }
-  sctx.putImageData(idata, 0, 0);
-
-  pxCache.set(key, small);
-  return small;
-}
-
 // ===== ЗВУКИ =====
 let audioCtx = null;
 function ensureAudio(){ if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)(); if (audioCtx.state==='suspended') audioCtx.resume(); }
@@ -241,7 +220,7 @@ function snd1up(){ [523,659,784,1046,1318].forEach((f,i)=>beep(f,0.12,'triangle'
 
 // ===== СОСТОЯНИЕ =====
 const G = {
-  screen:'title', difficulty:'medium', character:'mira',
+  screen:'title', difficulty:'medium',
   level:0, levelOrder:[], score:0, nextLifeAt:1000, lives:3, coins:0,
   world:null, cameraX:0, time:0,
   keys:{left:false,right:false,jump:false}, touchJump:false,
@@ -285,7 +264,7 @@ function seededRandom(seed){
   return ()=>{ s = (s*9301+49297)%233280; return s/233280; };
 }
 
-// ===== ТАЙЛОВАЯ КАРТА (ПРОХОДИМАЯ) =====
+// ===== ТАЙЛОВАЯ КАРТА =====
 function buildWorld(spec){
   const rng = seededRandom(spec.seed);
   const diff = G.DIFFS[G.difficulty];
@@ -293,20 +272,18 @@ function buildWorld(spec){
   const width = spec.length;
   const tileMap = [];
   for (let y=0; y<H_TILES; y++) tileMap.push(new Array(width).fill(0));
-  const groundRow = 16; // верхний ряд земли
+  const groundRow = 16;
 
-  // ===== ЯМЫ: 2 тайла max, не ближе 20 от старта и 25 от финиша =====
+  // Ямы — 2 тайла, далеко друг от друга
   const gaps = [];
   const safeStart = 20;
   const safeEnd = width - 25;
   let gx = safeStart + 15;
   while (gx < safeEnd - 10){
-    const len = 2; // ровно 2 тайла (легко перепрыгнуть двойным)
-    gaps.push([gx, len]);
-    gx += len + 25 + Math.floor(rng()*10); // промежуток ≥ 25 тайлов
+    gaps.push([gx, 2]);
+    gx += 2 + 28 + Math.floor(rng()*10);
   }
 
-  // Земля и трава
   for (let x=0; x<width; x++){
     let isGap = false;
     for (const [gs, gl] of gaps) if (x >= gs && x < gs+gl){ isGap = true; break; }
@@ -320,28 +297,24 @@ function buildWorld(spec){
   const enemyList = [];
   const heartBlocks = [];
 
-  // ===== ПЛАТФОРМЫ: надёжно проходимые, не над ямами =====
+  // Платформы
   const numPlatforms = 10;
   for (let i=0; i<numPlatforms; i++){
     const px = 22 + Math.floor(i*(width-50)/numPlatforms + rng()*8);
-    // Платформа на 12–14 ряду (доступна прыжком)
     const py = 12 + Math.floor(rng()*3);
     const pw = 3 + Math.floor(rng()*2);
-    // Не в яме
     let ok = true;
-    for (let k=0; k<pw; k++){
-      for (const [gs, gl] of gaps) if (px+k >= gs-1 && px+k <= gs+gl) ok = false;
-    }
+    for (let k=0; k<pw; k++) for (const [gs, gl] of gaps) if (px+k >= gs-1 && px+k <= gs+gl) ok = false;
     if (!ok) continue;
-    for (let k=0; k<pw; k++) if (px+k < width && py >= 0) tileMap[py][px+k] = 3;
+    for (let k=0; k<pw; k++) if (px+k < width) tileMap[py][px+k] = 3;
     for (let k=0; k<pw; k++) if (rng() < 0.7) coinTiles.push({x: px+k, y: py-1});
   }
 
-  // ===== КУБИКИ СО СМАЙЛИКОМ: на 12–13 ряду (доступно) =====
+  // Кубики со смайликом
   const numBlocks = 10;
   for (let i=0; i<numBlocks; i++){
     const bx = 18 + Math.floor(i*(width-40)/numBlocks + rng()*8);
-    const by = 12 + Math.floor(rng()*2); // 12–13 ряд, не выше
+    const by = 12 + Math.floor(rng()*2);
     let ok = true;
     for (const [gs, gl] of gaps) if (bx >= gs-1 && bx <= gs+gl) ok = false;
     if (bx < width && by >= 0 && by < groundRow-1 && ok){
@@ -349,32 +322,23 @@ function buildWorld(spec){
       coinTiles.push({x: bx, y: by-1});
     }
   }
-  // Встроенные в подиумы (на платформе — на 1 ряд выше)
-  for (let i=0; i<numPlatforms; i++){
-    const px = 22 + Math.floor(i*(width-50)/numPlatforms + rng()*8);
-    const py = 12 + Math.floor(rng()*3);
-    if (rng() < 0.4 && py-1 >= 0 && px < width){
-      let ok = true;
-      for (const [gs, gl] of gaps) if (px >= gs-1 && px <= gs+gl) ok = false;
-      if (ok) tileMap[py-1][px] = 4;
-    }
-  }
 
-  // ===== СЕРДЕЧКИ (2–3 на уровень) — только из помеченных кубиков =====
+  // ===== СЕРДЕЧКИ: каждый 3-й кубик =====
   const allBlocks = [];
   for (let y=0; y<H_TILES; y++) for (let x=0; x<width; x++) if (tileMap[y][x]===4) allBlocks.push({x,y});
+  // Берём первые 2-3 блока и делаем их сердечными
   const heartCount = Math.min(diff.hearts, allBlocks.length);
-  const indices = allBlocks.map((_,i)=>i);
-  for (let i=indices.length-1; i>0; i--){
+  // Перемешиваем
+  const shuffled = allBlocks.slice();
+  for (let i=shuffled.length-1; i>0; i--){
     const j = Math.floor(Math.random()*(i+1));
-    [indices[i], indices[j]] = [indices[j], indices[i]];
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   for (let k=0; k<heartCount; k++){
-    const b = allBlocks[indices[k]];
-    heartBlocks.push(b.x + ',' + b.y);
+    heartBlocks.push(shuffled[k].x + ',' + shuffled[k].y);
   }
 
-  // Трубы (не над ямами)
+  // Трубы
   const numPipes = 2;
   for (let i=0; i<numPipes; i++){
     const px = 30 + Math.floor(i*(width-60)/numPipes + rng()*20);
@@ -391,7 +355,7 @@ function buildWorld(spec){
     }
   }
 
-  // Враги — только на твёрдой земле
+  // Враги
   const spiderCount = Math.max(2, Math.round(4*diff.enemyCount));
   for (let i=0; i<spiderCount; i++){
     const sx = 24 + Math.floor(i*(width-50)/spiderCount + rng()*10);
@@ -515,7 +479,6 @@ function update(dt){
           if (p.vy > 0 && prevY + halfH <= tpy + 6){
             p.y = tpy - halfH; p.vy = 0; onGround = true;
           } else if (p.vy < 0 && prevY - halfH >= tpy + tilePx - 6){
-            // Удар головой — всегда срабатывает при движении вверх
             p.y = tpy + tilePx + halfH; p.vy = 0;
             if (t === 4){
               w.tileMap[ty][tx] = 5;
@@ -712,7 +675,6 @@ cv.addEventListener('pointerdown', e=>{
     for (const b of G.titleButtons){
       if (x>b.x && x<b.x+b.w && y>b.y && y<b.y+b.h){
         if (b.id === 'start') startGame();
-        else if (b.id === 'choose'){ G.character = G.character==='mira'?'timofey':'mira'; beep(700,0.08,'square',0.1); }
         else if (b.id.startsWith('diff_')){ G.difficulty = b.id.replace('diff_',''); beep(650,0.08,'square',0.1); }
         return;
       }
@@ -740,7 +702,7 @@ function spawnParticles(x, y, color){
     G.particles.push({x, y, vx:(Math.random()-0.5)*300, vy:-Math.random()*250-50, life:0.5+Math.random()*0.4, color});
 }
 
-// ===== РЕНДЕР ПЕРСОНАЖА (ПЛОТНО) =====
+// ===== РЕНДЕР ПЕРСОНАЖА — БЕЗ ПИКСЕЛИЗАЦИИ, КАК ЕСТЬ =====
 function drawPlayer(){
   const p = G.player;
   const halfW = p.w/2, halfH = p.h/2;
@@ -749,11 +711,11 @@ function drawPlayer(){
   const sx = p.x - G.cameraX;
   const sy = p.y;
 
-  // Мигание только при неуязвимости
+  // Мигание при неуязвимости
   if (p.invulnT > 0 && Math.floor(p.invulnT*20)%2 === 0) return;
 
   let img = null;
-  if (miraImgs.ready){
+  if (miraImgs.run[0]){
     if (p.state === 'jump' || p.state === 'die') img = miraImgs.jump || miraImgs.run[0];
     else if (p.state === 'run') img = miraImgs.run[Math.floor(p.animT*12) % 4] || miraImgs.run[0];
     else img = miraImgs.run[0];
@@ -762,29 +724,25 @@ function drawPlayer(){
   ctx.save();
   ctx.globalAlpha = 1;
   if (img && img.complete && img.naturalWidth > 0){
-    const pxImg = pixelated(img, sprW, sprH);
-    if (pxImg){
-      if (p.facing < 0){
-        ctx.translate(sx, sy); ctx.scale(-1, 1);
-        ctx.drawImage(pxImg, -sprW/2, -sprH/2, sprW, sprH);
-      } else {
-        ctx.drawImage(pxImg, sx - sprW/2, sy - sprH/2, sprW, sprH);
-      }
-      ctx.restore();
-      return;
+    // Рисуем как есть — без буфера, без сглаживания
+    if (p.facing < 0){
+      ctx.translate(sx, sy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, -sprW/2, -sprH/2, sprW, sprH);
+    } else {
+      ctx.drawImage(img, sx - sprW/2, sy - sprH/2, sprW, sprH);
     }
+  } else {
+    // Заглушка — яркий человечек
+    ctx.fillStyle = '#ff4081';
+    ctx.fillRect(sx - halfW, sy - halfH, p.w, p.h);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(sx - halfW*0.3, sy - halfH*0.4, halfW*0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx + halfW*0.3, sy - halfH*0.4, halfW*0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.arc(sx - halfW*0.3, sy - halfH*0.4, halfW*0.1, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(sx + halfW*0.3, sy - halfH*0.4, halfW*0.1, 0, Math.PI*2); ctx.fill();
   }
-  // Заглушка — яркий человечек (не прозрачный)
-  ctx.fillStyle = '#ff4081';
-  ctx.beginPath(); ctx.roundRect(-halfW, -halfH, p.w, p.h, 8); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(-halfW*0.3, -halfH*0.4, halfW*0.2, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(halfW*0.3, -halfH*0.4, halfW*0.2, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.arc(-halfW*0.3, -halfH*0.4, halfW*0.1, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.arc(halfW*0.3, -halfH*0.4, halfW*0.1, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(0, -halfH*0.1, halfW*0.4, 0.1, Math.PI-0.1); ctx.stroke();
   ctx.restore();
 }
 
@@ -910,8 +868,8 @@ function drawHUD(){
 function drawLokiMeet(){
   const lm = G.lokiMeet, ls = tilePx * 2;
   if (lokiImg.complete && lokiImg.naturalWidth > 0){
-    const pxImg = pixelated(lokiImg, ls, ls);
-    if (pxImg){ const sxScreen = lm.lokiX - G.cameraX; ctx.drawImage(pxImg, sxScreen - ls/2, lm.lokiY - ls, ls, ls); }
+    const sxScreen = lm.lokiX - G.cameraX;
+    ctx.drawImage(lokiImg, sxScreen - ls/2, lm.lokiY - ls, ls, ls);
   }
   ctx.drawImage(TILES.bone, lm.boneX - tilePx/2, lm.boneY - tilePx/2, tilePx, tilePx);
   if (lm.t < 1.2){
@@ -939,11 +897,11 @@ function drawTitle(){
   ctx.fillStyle = '#000'; ctx.fillText('В ПОИСКАХ ЛОКИ', W/2+3, H*0.24+3);
   ctx.fillStyle = '#4fc3f7'; ctx.fillText('В ПОИСКАХ ЛОКИ', W/2, H*0.24);
 
+  // Превью Миры (как есть)
   const previewSize = Math.min(W*0.18, H*0.26, 160);
   const previewY = H*0.52;
   if (miraImgs.run[0]){
-    const pxImg = pixelated(miraImgs.run[0], previewSize*0.72, previewSize);
-    if (pxImg) ctx.drawImage(pxImg, W*0.22 - previewSize*0.36, previewY - previewSize/2, previewSize*0.72, previewSize);
+    ctx.drawImage(miraImgs.run[0], W*0.22 - previewSize*0.36, previewY - previewSize/2, previewSize*0.72, previewSize);
   }
   ctx.fillStyle = '#fff';
   ctx.font = `${Math.min(W*0.032, 16)}px "Press Start 2P", monospace`;
@@ -987,9 +945,8 @@ function drawPixelButton(x, y, w, h, text, color, active){
 function drawIntro(){
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   const sprW = Math.min(W*0.24, H*0.22, 180), sprH = sprW*1.45;
-  if (miraImgs.ready && miraImgs.run[0]){
-    const pxImg = pixelated(miraImgs.run[0], sprW, sprH);
-    if (pxImg) ctx.drawImage(pxImg, W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
+  if (miraImgs.run[0]){
+    ctx.drawImage(miraImgs.run[0], W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
   } else {
     ctx.fillStyle = '#ff4081'; ctx.fillRect(W/2 - sprW/2, H*0.52 - sprH/2, sprW, sprH);
   }
@@ -1035,12 +992,13 @@ function drawFinal(){
   const lSize = hs*0.5;
   if (lokiImg.complete && lokiImg.naturalWidth > 0){
     ctx.save(); ctx.translate(hcx, hcy-10); ctx.rotate(Math.sin(t*6)*0.12);
-    const pxImg = pixelated(lokiImg, lSize, lSize);
-    if (pxImg) ctx.drawImage(pxImg, -lSize/2, -lSize/2, lSize, lSize);
+    ctx.drawImage(lokiImg, -lSize/2, -lSize/2, lSize, lSize);
     ctx.restore();
   }
   const mSize = hs*0.45;
-  drawSprite(miraImgs.run[0], hcx-hs*0.55, hcy+20, mSize*0.72, mSize, 1, 'run', t*0.8, 0);
+  if (miraImgs.run[0]){
+    ctx.drawImage(miraImgs.run[0], hcx-hs*0.55 - mSize*0.36, hcy+20 - mSize/2, mSize*0.72, mSize);
+  }
 
   const textY = H*0.86, fs = Math.min(W*0.06, H*0.055, 38);
   ctx.font = `${fs}px "Press Start 2P", monospace`;
@@ -1057,17 +1015,6 @@ function drawFinal(){
     drawPixelButton(bx, by, btnW, btnH, 'В МЕНЮ', '#e53935', false);
     G.titleButtons = [{x:bx, y:by, w:btnW, h:btnH, id:'start'}];
   }
-}
-
-function drawSprite(img, x, y, w, h, facing, state, animT, camX){
-  if (!img) return;
-  const pxImg = pixelated(img, w, h);
-  if (!pxImg) return;
-  const sx = x - camX;
-  ctx.save();
-  if (facing < 0){ ctx.translate(sx, y); ctx.scale(-1,1); ctx.drawImage(pxImg, -w/2, -h/2, w, h); }
-  else { ctx.drawImage(pxImg, sx-w/2, y-h/2, w, h); }
-  ctx.restore();
 }
 
 function drawGameOver(){
